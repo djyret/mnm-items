@@ -50,6 +50,7 @@ export const sv = {
   'armory.item.foundChapter': 'Hittades i kapitel',
   'armory.item.noChapter': 'Inget kapitel',
   'armory.new.intoSlot': 'Läggs i slotten {slot} hos {name}.',
+  'armory.new.notEquipped': 'Itemet är sparat, men gick inte att ta på: {error}',
 
   'armory.slot.HEAD': 'Huvud',
   'armory.slot.FACE': 'Ansikte',
@@ -95,7 +96,10 @@ export const sv = {
   // Högerklicksmenyn, redigera och enchants
   'armory.menu.edit': 'Redigera item',
   'armory.menu.replace': 'Byt ut …',
-  'armory.menu.search': 'Sök på wikin …',
+  'armory.menu.replaceWiki': 'Byt ut från wikin …',
+  'armory.menu.replaceNew': 'Byt ut mot nytt item …',
+  'armory.menu.search': 'Hämta från wikin …',
+  'armory.menu.addNew': 'Lägg in nytt item …',
   'armory.menu.equipIn': 'Ta på ({slot})',
   'armory.edit.title': 'Redigera {name}',
   'armory.enchant.add': 'Lägg till enchant',
@@ -240,6 +244,7 @@ export const en: { [K in keyof typeof sv]: string } = {
   'armory.item.foundChapter': 'Found in chapter',
   'armory.item.noChapter': 'No chapter',
   'armory.new.intoSlot': 'Goes into the {slot} slot on {name}.',
+  'armory.new.notEquipped': 'The item is saved but could not be put on: {error}',
 
   'armory.slot.HEAD': 'Head',
   'armory.slot.FACE': 'Face',
@@ -284,7 +289,10 @@ export const en: { [K in keyof typeof sv]: string } = {
 
   'armory.menu.edit': 'Edit item',
   'armory.menu.replace': 'Replace …',
-  'armory.menu.search': 'Search the wiki …',
+  'armory.menu.replaceWiki': 'Replace from the wiki …',
+  'armory.menu.replaceNew': 'Replace with a new item …',
+  'armory.menu.search': 'Get from the wiki …',
+  'armory.menu.addNew': 'Add a new item …',
   'armory.menu.equipIn': 'Put on ({slot})',
   'armory.edit.title': 'Edit {name}',
   'armory.enchant.add': 'Add enchant',

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { isEquipSlot, slotLabel } from '../lib/armory'
+import { equipItem, isEquipSlot, slotLabel } from '../lib/armory'
 import { WikiCredit, WikiSearch } from '../components/Wiki'
 import { fetchWikiItem, findExact, wikiFields, wikiIdFromUrl, wikiToDraft } from '../lib/wiki'
 import { ItemFields, OwnershipFields } from '../components/ItemForm'
 import { ItemTooltip } from '../components/ItemTooltip'
 import { useI18n } from '../lib/i18n'
-import { compressImage, cropIcon, emptyDraft, logEvent, parseImage, parsedToDraft, uploadImage } from '../lib/items'
+import { compressImage, cropIcon, deleteImages, emptyDraft, logEvent, parseImage, parsedToDraft, uploadImage } from '../lib/items'
 import { useStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import type { ItemDraft } from '../lib/types'
@@ -143,20 +143,27 @@ export function NyItem() {
           name: draft.name.trim(),
           image_path,
           icon_path,
-          // Slotten gäller bara om itemet fortfarande ligger hos karaktären från Armory
-          equipped_slot: intoSlot && draft.holder_id === forChar && draft.status === 'ledig' ? intoSlot : null,
+          equipped_slot: null,
         })
         .select('id')
         .single()
-      if (error) throw error
+      if (error) {
+        await deleteImages(image_path, icon_path)
+        throw error
+      }
       await logEvent(data.id, 'skapad', { to_id: draft.holder_id })
+      // Tas på efteråt med equip_item, som tar av det som redan sitter i slotten. Gäller bara om
+      // itemet fortfarande ligger hos karaktären från Armory.
+      const equipError = intoSlot && draft.holder_id === forChar && draft.status === 'ledig' ? await equipItem(data.id, intoSlot) : null
       try {
         if (draft.holder_id) localStorage.setItem(LAST_HOLDER_KEY, draft.holder_id)
       } catch {
         /* privat läge */
       }
       await reload()
-      navigate(intoSlot ? `/karaktar/${forChar}` : `/item/${data.id}`)
+      // Itemet är sparat: visa felet på dess sida, där det går att ta på. Kvar här skulle Spara skapa en dubblett.
+      if (equipError) navigate(`/item/${data.id}`, { state: { error: t('armory.new.notEquipped', { error: equipError }) } })
+      else navigate(intoSlot ? `/karaktar/${forChar}` : `/item/${data.id}`)
     } catch (e) {
       setError((e as Error).message)
       setPhase('klar')

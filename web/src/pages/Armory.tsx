@@ -156,7 +156,8 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
     return [
       ...(item ? [{ label: t('armory.menu.edit'), run: () => setDialog({ kind: 'edit', item }) }, ...enchantEntry(item)] : []),
       ...(swaps.length ? [{ heading: t(item ? 'armory.swapFor' : 'armory.putOn') }, ...swaps] : []),
-      { label: t(item ? 'armory.menu.replace' : 'armory.menu.search'), run: () => searchIn(slot) },
+      { label: t(item ? 'armory.menu.replaceWiki' : 'armory.menu.search'), run: () => searchIn(slot) },
+      { label: t(item ? 'armory.menu.replaceNew' : 'armory.menu.addNew'), run: () => navigate(`/ny?karaktar=${char.id}&slot=${slot}`) },
       ...(item ? [
         { label: t('armory.openItem'), run: () => navigate(`/item/${item.id}`) },
         { label: t('armory.unequip'), danger: true, run: () => act(() => unequipItem(item.id)) },

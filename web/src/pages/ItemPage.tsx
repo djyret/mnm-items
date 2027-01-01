@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HolderBadge, StatusBadge } from '../components/Badges'
 import { ItemFields, OwnershipFields } from '../components/ItemForm'
 import { ItemTooltip } from '../components/ItemTooltip'
@@ -39,6 +39,7 @@ export function ItemPage() {
   const [equipSlot, setEquipSlot] = useState('')
   const [wikiSearch, setWikiSearch] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
   const { canEdit, access } = useAuth()
   const { t, locale } = useI18n()
   const item = items.find((i) => i.id === id)
@@ -51,7 +52,8 @@ export function ItemPage() {
   const [soldTo, setSoldTo] = useState('')
   const [soldPrice, setSoldPrice] = useState<number | null>(null)
   const [guide, setGuide] = useState<number | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // Nytt item som sparades men inte gick att ta på (NyItem)
+  const [error, setError] = useState<string | null>((location.state as { error?: string } | null)?.error ?? null)
 
   useEffect(() => setGuide(item?.price_cp ?? null), [item?.price_cp])
 
