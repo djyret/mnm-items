@@ -99,48 +99,58 @@ function useSources() {
   return { bind, tip }
 }
 
-/**
- * Statsrutan. Med compare (önskeset) visas skillnaden mot det karaktären har på sig nu. Med base
- * (ras + klass + bonuspoäng, och rasens resistenser) visas raderna som grund + gear, och då
- * räknas även traiten med (+5 % på ett attribut). Points (bonuspoängen) är redan med i base och
- * behövs bara för att visas för sig i källistan.
- */
-export function BonusPanel({ worn, compare, base, points, trait }: {
+interface StatInput {
   worn: Item[]
-  compare?: Item[]
   base?: Record<string, number> | null
   points?: unknown
   trait?: string | null
-}) {
+}
+
+/**
+ * Uträkningen bakom båda rutorna. Med base (ras + klass + bonuspoäng, och rasens resistenser) är
+ * summan grund + gear, och då räknas även traiten med (+5 % på ett attribut). Points (bonuspoängen)
+ * är redan med i base och behövs bara för att visas för sig i källistan.
+ */
+function useStats({ worn, base, points, trait }: StatInput) {
   const { t } = useI18n()
-  const sources = useSources()
+  const { bind, tip } = useSources()
   const placed: Record<string, number | undefined> = cleanPoints(points)
   const totals = sumStats(worn)
-  const before = compare ? sumStats(compare) : null
   // Procenten räknas på hela summan, så utan grundstats går den inte att visa rätt
   const boosted = base ? cleanTrait(trait) : null
   const bonus = (k: string, gear: number) => (k === boosted ? traitBonus((base?.[k] ?? 0) + gear) : 0)
-  const cell = (k: string) => {
+  const stat = (k: string) => {
     const gear = totals[k] ?? 0
-    const own = base?.[k]
+    const own0 = base?.[k]
     const extra = bonus(k, gear)
-    const v = gear + (own ?? 0) + extra
-    const old = before?.[k] ?? 0
-    const diff = before ? gear + extra - old - bonus(k, old) : 0
-    const mine = own == null ? [] : k.startsWith('SV_') ? [{ name: t('armory.sources.race'), value: own }] : [
-      { name: t('armory.base.base'), value: own - (placed[k] ?? 0) },
+    const total = gear + (own0 ?? 0) + extra
+    const own = own0 == null ? [] : k.startsWith('SV_') ? [{ name: t('armory.sources.race'), value: own0 }] : [
+      { name: t('armory.base.base'), value: own0 - (placed[k] ?? 0) },
       ...(placed[k] ? [{ name: t('armory.sources.points'), value: placed[k] }] : []),
     ]
     const after = k === boosted && extra ? [{ name: `${TRAITS[boosted]} (+5 %)`, value: extra }] : []
-    const hover = sources.bind({
-      k, total: v, own: mine, gear: gearSources(worn, k), after, gearOnly: !base || (VITALS as readonly string[]).includes(k),
-    })
+    const gearOnly = !base || (VITALS as readonly string[]).includes(k)
+    return { gear, extra, total, hover: bind({ k, total, own, gear: gearSources(worn, k), after, gearOnly }) }
+  }
+  return { stat, bonus, boosted, tip }
+}
+
+/** Statsrutan i Armory. Med compare (önskeset) visas skillnaden mot det karaktären har på sig nu. */
+export function BonusPanel({ compare, ...input }: StatInput & { compare?: Item[] }) {
+  const { t } = useI18n()
+  const { worn, base } = input
+  const { stat, bonus, boosted, tip } = useStats(input)
+  const before = compare ? sumStats(compare) : null
+  const cell = (k: string) => {
+    const { gear, extra, total, hover } = stat(k)
+    const old = before?.[k] ?? 0
+    const diff = before ? gear + extra - old - bonus(k, old) : 0
     return (
       <div key={k} className="gstats__row" {...hover}>
         <dt>{SHORT[k] ?? k}</dt>
         <dd className={tone(gear)}>
-          {diff !== 0 && <small className={`gstats__diff ${diff > 0 ? 'gstats__up' : 'gstats__down'}`}>{diff > 0 ? `+${diff}` : diff}</small>}
-          {v}
+          {diff !== 0 && <small className={`gstats__diff ${tone(diff)}`}>{signed(diff)}</small>}
+          {total}
         </dd>
       </div>
     )
@@ -155,28 +165,31 @@ export function BonusPanel({ worn, compare, base, points, trait }: {
       <small className="bonus__note">
         {t(compare ? 'armory.sets.bonusNote' : 'armory.bonusNote', { count: worn.length })}
         {base && ` ${t('armory.stats.withBase')}`}
-        {boosted && ` ${t('armory.stats.trait', { trait: TRAITS[boosted], n: bonus(boosted, totals[boosted] ?? 0), attr: boosted })}`}
+        {boosted && ` ${t('armory.stats.trait', { trait: TRAITS[boosted], n: stat(boosted).extra, attr: boosted })}`}
       </small>
-      {sources.tip}
+      {tip}
     </div>
   )
 }
 
 /**
- * Kort version för startsidans karaktärsblad: Health, Mana och AC alltid, sedan bara de
- * attribut och resistenser som gearen faktiskt ger. Hela rutan finns i Armory.
+ * Kort version för startsidans karaktärsblad: Health, Mana och AC från gear, alla attribut som i
+ * spelet och bara de resistenser man har. Saknas grundstats visas bara det gearen ger, med plus.
+ * Hela rutan finns i Armory.
  */
-export function GearSummary({ worn }: { worn: Item[] }) {
+export function GearSummary(input: StatInput) {
   const { t } = useI18n()
-  const sources = useSources()
-  const totals = sumStats(worn)
-  const extra = [...ATTRS.flat(), ...RESISTS.flat(), 'END'].filter((k) => (totals[k] ?? 0) !== 0)
+  const { worn, base } = input
+  const { stat, tip } = useStats(input)
+  const attrs = ATTRS.flat().filter((k) => base || stat(k).total !== 0)
+  const extra = [...attrs, ...[...RESISTS.flat(), 'END'].filter((k) => stat(k).total !== 0)]
   const cell = (k: string) => {
-    const v = totals[k] ?? 0
+    const { gear, total, hover } = stat(k)
+    const whole = base && !(VITALS as readonly string[]).includes(k)
     return (
-      <div key={k} className="gstats__row" {...sources.bind({ k, total: v, gear: gearSources(worn, k), gearOnly: true })}>
+      <div key={k} className="gstats__row" {...hover}>
         <dt>{k === 'AC' ? 'AC' : SHORT[k] ?? k}</dt>
-        <dd className={tone(v)}>{signed(v)}</dd>
+        <dd className={tone(gear)}>{whole ? total : signed(total)}</dd>
       </div>
     )
   }
@@ -184,8 +197,8 @@ export function GearSummary({ worn }: { worn: Item[] }) {
     <div className="gstats gsum">
       <dl className="gsum__vitals">{(['HP', 'MANA', 'AC'] as const).map(cell)}</dl>
       {extra.length > 0 && <dl className="gsum__extra">{extra.map(cell)}</dl>}
-      <small className="bonus__note">{t('armory.bonusNote', { count: worn.length })}</small>
-      {sources.tip}
+      <small className="bonus__note">{t(base ? 'armory.summaryNote' : 'armory.bonusNote', { count: worn.length })}</small>
+      {tip}
     </div>
   )
 }

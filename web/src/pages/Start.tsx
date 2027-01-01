@@ -9,6 +9,7 @@ import { MiniDoll } from '../components/MiniDoll'
 import { useAreas } from '../lib/access'
 import { guestInfo, useGuestCharacters } from '../lib/guests'
 import { equippedBy } from '../lib/armory'
+import { baseFor } from '../lib/basestats'
 import { useAuth } from '../lib/auth'
 import { CLASSES } from '../lib/constants'
 import { useI18n } from '../lib/i18n'
@@ -96,7 +97,7 @@ function MainSheet() {
           </div>
         </header>
         <MiniDoll char={main} worn={worn} />
-        <GearSummary worn={[...worn.values()]} />
+        <GearSummary worn={[...worn.values()]} base={baseFor(main.race, main.class, main.stat_points)} points={main.stat_points} trait={main.stat_trait} />
         <SinceLast main={main} />
         <div className="start-sheet__actions">
           <Link className="btn btn--primary" to={`/karaktar/${main.id}`}>{t('start.openArmory')}</Link>

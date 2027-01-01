@@ -32,6 +32,7 @@ export const sv = {
 
   'armory.stats': 'Statistik',
   'armory.resists': 'Resistenser',
+  'armory.summaryNote': 'Health, Mana och AC är bara från gear ({count} items).',
   'armory.bonusNote': 'Bonus från {count} utrustade items. Karaktärens egna grundvärden ingår inte.',
   'armory.nothingEquipped': 'Inget utrustat än. Klicka på en slot för att börja.',
   'armory.foundIn': 'Hittades i {title}',
@@ -233,6 +234,7 @@ export const en: { [K in keyof typeof sv]: string } = {
 
   'armory.stats': 'Statistics',
   'armory.resists': 'Resistances',
+  'armory.summaryNote': 'Health, Mana and AC are from gear only ({count} items).',
   'armory.bonusNote': 'Bonus from {count} equipped items. The character\'s own base stats are not included.',
   'armory.nothingEquipped': 'Nothing equipped yet. Click a slot to start.',
   'armory.foundIn': 'Found in {title}',
