@@ -204,7 +204,7 @@ function GuestArmoryFor({ char, editable, onCharChange }: { char: GuestCharacter
         />
         <div className="armory__side">
           <BonusPanel worn={[...shown.values()]} compare={wish ? [...now.values()] : undefined}
-            base={baseFor(char.race, char.class, char.stat_points)} trait={char.stat_trait} />
+            base={baseFor(char.race, char.class, char.stat_points)} points={char.stat_points} trait={char.stat_trait} />
           <BaseStatsPanel race={char.race} cls={char.class} points={char.stat_points} trait={char.stat_trait} editable={editable} onSave={savePoints} />
           {selected && active ? (
             <GuestSlotPanel key={`${active.id}:${selected}`} char={char} set={active} slot={selected}

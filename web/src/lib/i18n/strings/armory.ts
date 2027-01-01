@@ -128,7 +128,10 @@ export const sv = {
   'wiki.fillEmpty': 'Fyll tomma fält från wikin',
 
   // Grundstats
-  'armory.stats.split': 'Grund {base} + gear {gear}',
+  'armory.sources.race': 'Ras',
+  'armory.sources.points': 'Bonuspoäng',
+  'armory.sources.none': 'Inget ger den här staten än.',
+  'armory.sources.gearOnly': 'Bara från gear. Karaktärens egen del ingår inte.',
   'armory.stats.withBase': 'Attribut och resistenser visas däremot med grundstats (ras, klass och bonuspoäng).',
   'armory.stats.trait': 'Traiten {trait} ger +{n} {attr}.',
   'armory.base.title': 'Grundstats',
@@ -323,7 +326,10 @@ export const en: { [K in keyof typeof sv]: string } = {
   'wiki.link': 'Link to the wiki',
   'wiki.fillEmpty': 'Fill empty fields from the wiki',
 
-  'armory.stats.split': 'Base {base} + gear {gear}',
+  'armory.sources.race': 'Race',
+  'armory.sources.points': 'Bonus points',
+  'armory.sources.none': 'Nothing gives this stat yet.',
+  'armory.sources.gearOnly': 'From gear only. The character\'s own share is not included.',
   'armory.stats.withBase': 'Attributes and resistances do include base stats (race, class and bonus points).',
   'armory.stats.trait': 'The {trait} trait gives +{n} {attr}.',
   'armory.base.title': 'Base stats',

@@ -234,7 +234,7 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
         <div className="armory__side">
           {/* Stats först: rutan står still när slotpanelen under växer och krymper */}
           <BonusPanel worn={[...shown.values()]} compare={activeSet ? [...worn.values()] : undefined}
-            base={baseFor(char.race, char.class, char.stat_points)} trait={char.stat_trait} />
+            base={baseFor(char.race, char.class, char.stat_points)} points={char.stat_points} trait={char.stat_trait} />
           <BaseStatsPanel race={char.race} cls={char.class} points={char.stat_points} trait={char.stat_trait} editable={canEdit} onSave={savePoints} />
           {selected && activeSet && (
             <SetSlotPanel char={char} setId={activeSet.id} slot={selected} item={shown.get(selected) ?? null} items={items} onChange={gear.reload}
