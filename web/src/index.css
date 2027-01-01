@@ -2684,3 +2684,88 @@ input:not([type='checkbox']):not([type='radio']):focus, textarea:focus, select:f
 }
 @keyframes item-hover-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .item-hover { animation: none; } }
+
+/* ---------- Bossar: vem har vilka summon-delar ---------- */
+.boss { min-width: 0; }
+.boss__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; }
+.boss__portrait { width: 84px; height: 84px; object-fit: cover; border: 1px solid #111; border-radius: 2px; box-shadow: 0 0 0 1px var(--bronze-dark), 0 4px 10px rgba(0, 0, 0, 0.5); }
+.boss__title { flex: 1 1 14rem; min-width: 0; }
+.boss__title h2 { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 1.35rem; line-height: 1.2; color: #f0e4c8; }
+.boss__title h2 a { color: inherit; text-decoration: none; }
+.boss__title h2 a:hover { color: var(--bronze-light); }
+.boss__title p { margin: 0.15rem 0 0; color: var(--text-dim); }
+.boss__ready { font-family: var(--font-title); font-size: 1.05rem; color: var(--text-dim); }
+.boss__ready.is-ready { font-size: 1.3rem; color: var(--gold); }
+.boss__note { margin: 0.7rem 0; max-width: 75ch; }
+.boss__missing { margin: 0.8rem 0 0; }
+.boss__missing b { color: var(--gold); font-weight: 600; }
+
+/* Delen står kvar till vänster när karaktärerna inte får plats */
+.boss__scroll { container-type: inline-size; overflow-x: auto; margin-bottom: 0.5rem; }
+.boss-table { border-collapse: collapse; }
+.boss-table th, .boss-table td { padding: 0.4rem 0.55rem; text-align: center; font-weight: 400; border-top: 1px solid rgba(169, 129, 74, 0.28); }
+.boss-table thead th { border-top: 0; vertical-align: bottom; font-family: var(--font-title); font-size: 0.85rem; color: var(--text-dim); }
+.boss-table thead th > * { display: block; margin-inline: auto; }
+.boss-table thead th small { font-family: var(--font-body); font-size: 0.8rem; }
+.boss-table thead th.is-mine { color: var(--gold); }
+.boss-table th:first-child { position: sticky; left: 0; z-index: 1; min-width: 17rem; padding-left: 0.3rem; text-align: left; background: #1f1008; }
+.boss-table .is-finished th, .boss-table .is-finished td { border-top: 2px solid var(--bronze-dark); }
+.boss-table .boss-table__who { min-width: 11rem; max-width: 26rem; text-align: left; color: var(--text-dim); }
+.boss-table td.boss-table__who { color: var(--text); line-height: 1.35; }
+.boss-part small.boss-part__who { display: none; color: var(--text); }
+.boss-table__total { font-family: var(--font-title); font-size: 1.1rem; color: var(--ok); }
+.boss-table__total.is-short { color: var(--text-dim); }
+.boss-part { display: flex; align-items: center; gap: 0.7rem; }
+.boss-part .item-icon--sm { flex: none; width: 40px; height: 40px; }
+.boss-part small { display: block; color: var(--text-dim); font-size: 0.88rem; line-height: 1.3; }
+.boss-part small.boss-part__tags { color: var(--bronze-light); }
+
+.boss-cell { display: inline-grid; place-items: center; min-width: 2.6rem; height: 2.6rem; font-size: 1.25rem; line-height: 1; color: var(--text-dim); }
+.boss-cell.is-on { color: #cfe3b0; }
+.boss-cell--btn { width: 2.6rem; padding: 0; border: 1px solid #4a4237; border-top-color: #2b2620; border-radius: var(--radius); background: linear-gradient(180deg, #0f0d0a, #191612); font-family: inherit; cursor: pointer; }
+.boss-cell--btn:hover { border-color: var(--bronze-light); }
+.boss-cell--btn.is-on { background: rgba(120, 160, 80, 0.22); border-color: rgba(140, 180, 90, 0.55); }
+.boss-count { display: inline-flex; align-items: center; border: 1px solid #4a4237; border-radius: var(--radius); background: linear-gradient(180deg, #0f0d0a, #191612); }
+.boss-count b { min-width: 1.7rem; font-weight: 600; color: var(--text-dim); }
+.boss-count.is-on { border-color: rgba(140, 180, 90, 0.55); }
+.boss-count.is-on b { color: #cfe3b0; }
+.boss-count button { width: 2rem; height: 2.5rem; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1.2rem; cursor: pointer; }
+.boss-count button:hover:not(:disabled) { color: var(--gold); }
+.boss-count button:disabled { opacity: 0.35; cursor: default; }
+.boss-cell--btn:focus-visible, .boss-count button:focus-visible { outline: 2px solid var(--bronze-light); outline-offset: 1px; }
+
+.bosses__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.bosses__for { max-width: 20rem; margin-bottom: 1.2rem; }
+.boss-allies { margin: 0.6rem 0 1rem; }
+.boss-form { margin-top: 1rem; }
+.boss-form > .panel-title:first-child { margin-top: 0; }
+.boss-use { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; padding: 0.3rem 0; }
+.boss-use__part { flex: 0 1 17rem; }
+.boss-use__n { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: 0.6rem; }
+.boss-use__n input { width: 4.2rem; }
+.boss-problem { margin: 0.3rem 0 0.8rem; color: #e9a08f; }
+.boss-edit { display: flex; align-items: flex-start; gap: 0.8rem; padding: 0.8rem 0; border-top: 1px solid rgba(169, 129, 74, 0.28); }
+.boss-edit .form { flex: 1; min-width: 0; }
+.boss-edit__flags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; }
+.boss-edit__flags .check { margin-bottom: 0; }
+
+.boss-log { list-style: none; margin: 0; padding: 0; }
+.boss-log li { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid rgba(169, 129, 74, 0.28); }
+.boss-log li:first-child { border-top: 0; }
+.boss-log strong { color: #f0e4c8; }
+.boss-log small, .boss-log__date { color: var(--text-dim); }
+@media (max-width: 700px) {
+  .boss__portrait { width: 64px; height: 64px; }
+}
+/* Efter tabellens egen bredd: namnen flyttar in under delen, så ryms bockarna utan att skrolla i sidled */
+@container (max-width: 760px) {
+  .boss-table { width: 100%; }
+  .boss-table .boss-table__who { display: none; }
+  .boss-part small.boss-part__who { display: block; }
+}
+@container (max-width: 480px) {
+  .boss-table th, .boss-table td { padding-inline: 0.25rem; }
+  .boss-table th:first-child { min-width: 7.5rem; }
+  .boss-part .item-icon { display: none; }
+  .boss-count button { width: 1.7rem; }
+}

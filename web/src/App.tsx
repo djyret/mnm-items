@@ -25,6 +25,7 @@ import { Bildspel } from './pages/Bildspel'
 import { Kronikan } from './pages/Kronikan'
 import { Stilbibel } from './pages/Stilbibel'
 import { Start } from './pages/Start'
+import { Bossar } from './pages/Bossar'
 import { Gaster } from './pages/Gaster'
 import { GastArmory } from './pages/GastArmory'
 
@@ -36,6 +37,7 @@ const NAV: [string, Key, string, Area | null][] = [
   ['/karaktarer', 'nav.characters', 'karaktarer', 'forradet'],
   ['/alt', 'nav.alts', 'alts', 'forradet'],
   ['/salda', 'nav.sales', 'forsaljning', 'forradet'],
+  ['/bossar', 'nav.bosses', 'bossar', 'bossar'],
   ['/gaster', 'nav.guests', 'gaster', 'gaster'],
   ['/kronikan', 'nav.chronicle', 'kronikan', 'kronikan'],
   ['/hjalp', 'nav.help', 'hjalp', null],
@@ -98,6 +100,7 @@ function Shell() {
           <Route path="/karaktar/:id" element={F(<Armory />)} />
           <Route path="/alt" element={F(<AltVy />)} />
           <Route path="/salda" element={F(<Salda />)} />
+          <Route path="/bossar" element={<RequireArea area="bossar"><Bossar /></RequireArea>} />
           <Route path="/gaster" element={<RequireArea area="gaster"><Gaster /></RequireArea>} />
           <Route path="/gast/:id" element={<RequireArea area="gaster"><GastArmory /></RequireArea>} />
           <Route path="/kronikan" element={K(<Kronikan />)} />

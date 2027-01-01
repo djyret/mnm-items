@@ -1,0 +1,5 @@
+{
+  "prompt": "Single horned monster skull inventory icon, front-facing ivory bone with two sweeping brown horns turned upward, faint glowing amber eyes in deep sockets. Warm golden tavern candlelight, rich brown shadows, painted realistic RPG materials like the reference icons. Bold compact silhouette width to height 1.22, readable at 32px. Transparent background, no shadow or surrounding objects, no blood or text, square.",
+  "timestamp": "2027-01-01T17:04:43.492Z",
+  "process": "Built-in imagegen with style references, Pillow alpha crop, resize to quest board bounds and lossless WebP encoding."
+}

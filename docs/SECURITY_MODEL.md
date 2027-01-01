@@ -130,6 +130,7 @@ Att byta `visibility` är en vanlig update för Editors. Med "Editor ändrar all
 | `kronikan` | `chronicle_chapters` (plus kapitlets `visibility`), `chronicle_entries` (via `can_read_chapter`), `chronicle_cast`, listning i `kronikan` |
 | `stilbibeln` | `chronicle_settings` |
 | `gaster` | `guest_characters`, `guest_sets`, `guest_set_items` (läsning **och** skrivning), gästernas skärmdumpsläsning |
+| `bossar` | `bosses`, `boss_parts`, `boss_holdings`, `boss_kills`, `boss_allies`, `boss_roster()` (startar på `guest`) |
 
 Nivåerna (sedan 2026-11-22, `20261122130000_guest_area`): `visitor` (alla, även utloggade) < `guest` (inloggade
 gäster och gänget) < `reader` (gänget) < `editor` < `admin`. Gäst är ett eget steg i stället för det tidigare
@@ -182,6 +183,21 @@ Vänner utanför gänget får egna karaktärer och önskeset utan att något ham
 - `stat_points` på `characters` och `guest_characters` följer tabellens vanliga skrivregler (redaktör respektive ägaren)
   och kontrolleras av `valid_stat_points()`: bara STR/STA/DEX/AGI/INT/WIS/CHA, heltal ≥ 0, högst 10 totalt.
   Taket per ras och klass kontrolleras bara i webben (siffrorna kommer från wikin och kan ändras).
+
+### Bossar (migration `20270101120000_bossar`)
+
+| Tabell | SELECT | Skrivning |
+|---|---|---|
+| `bosses`, `boss_parts` | `can_view_area('bossar')` | `can_edit()` |
+| `boss_allies` (guildmedlemmar utan konto) | `can_edit()`; övriga får namn och klass via `boss_roster()` | `can_edit()` |
+| `boss_holdings`, `boss_kills` | `can_view_area('bossar')` | Ingen direkt; bara via RPC |
+
+- `set_boss_qty()`: redaktör för alla karaktärer, gäst bara för egna gästkaraktärer. Läsare ändrar inget.
+- `summon_boss()`, `combine_boss_parts()`, `undo_summon()`: bara redaktör. Databasen kontrollerar att exakt rätt antal av varje del dras,
+  och två samtidiga summons kan inte dra samma del. Vem som får hålla vilken del (`rule`: egen spelare, samma karaktär)
+  kontrolleras bara i webben. `boss_take_parts()` är intern och stängd för klienter.
+- `boss_roster()` (`security definer`) ger gäster namn och klass på gängets karaktärer utan att öppna `characters`.
+  Spelaren lämnas ut som en hashad nyckel, aldrig som namn. Tomt när området inte syns.
 
 ### Visa som (migration `20261122150000_view_as`)
 

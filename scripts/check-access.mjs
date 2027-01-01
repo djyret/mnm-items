@@ -55,6 +55,33 @@ check('wiki_items: läsning nekas', wr.ok, wr.detail)
 const wi = await denied(await fetch(`${URL_}/rest/v1/wiki_items`, { method: 'POST', headers: H, body: '{}' }))
 check('wiki_items: insert nekas', wi.ok, wi.detail)
 
+// Bossar: utloggade läser bara om admin öppnat området för alla, och skriver aldrig
+const bossArea = (await (await fetch(`${URL_}/rest/v1/area_access?area=eq.bossar&select=min_role`, { headers: H })).json())[0]?.min_role
+const bossOpen = bossArea === 'visitor'
+for (const t of ['bosses', 'boss_parts', 'boss_holdings', 'boss_kills']) {
+  const res = await fetch(`${URL_}/rest/v1/${t}?select=id&limit=1`, { headers: H })
+  const rows = res.ok ? await res.json() : []
+  check(`${t}: läsning ${bossOpen ? 'tillåten (området öppet)' : 'tom för utloggade'}`, res.ok && (bossOpen || rows.length === 0), `${res.status} ${rows.length} rader, området ${bossArea}`)
+  const ins = await denied(await fetch(`${URL_}/rest/v1/${t}`, { method: 'POST', headers: H, body: '{}' }))
+  check(`${t}: insert nekas`, ins.ok, ins.detail)
+}
+const allies = await denied(await fetch(`${URL_}/rest/v1/boss_allies?select=id&limit=1`, { headers: H }))
+check('boss_allies: läsning nekas', allies.ok, allies.detail)
+const allyIns = await denied(await fetch(`${URL_}/rest/v1/boss_allies`, { method: 'POST', headers: H, body: '{}' }))
+check('boss_allies: insert nekas', allyIns.ok, allyIns.detail)
+const roster = await fetch(`${URL_}/rest/v1/rpc/boss_roster`, { method: 'POST', headers: H, body: '{}' })
+const rosterRows = roster.ok ? await roster.json() : []
+check('boss_roster: tom för utloggade', roster.ok && (bossOpen || rosterRows.length === 0), `${roster.status} ${rosterRows.length} rader`)
+for (const [fn, args] of Object.entries({
+  set_boss_qty: { p_part: NONE, p_kind: 'char', p_id: NONE, p_qty: 1 },
+  undo_summon: { p_kill: NONE },
+  boss_take_parts: { p_boss: NONE, p_use: [] },
+  combine_boss_parts: { p_boss: NONE, p_use: [], p_kind: 'char', p_id: NONE },
+})) {
+  const res = await denied(await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: H, body: JSON.stringify(args) }))
+  check(`${fn}: nekas`, res.ok, res.detail)
+}
+
 for (const b of BUCKETS) {
   const path = `__access-check__/${Date.now()}.txt`
   const res = await fetch(`${URL_}/storage/v1/object/${b}/${path}`, {

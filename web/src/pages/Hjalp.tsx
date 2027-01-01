@@ -113,6 +113,14 @@ const AMNEN: Amne[] = [
     tips: 'admin.help.alt.tip',
   },
   {
+    id: 'bossar',
+    bild: `${UI}ikon-bossar.webp`,
+    titel: 'admin.help.boss.title',
+    kort: 'admin.help.boss.short',
+    steg: ['admin.help.boss.s1', 'admin.help.boss.s2', 'admin.help.boss.s3', 'admin.help.boss.s4', 'admin.help.boss.s5'],
+    tips: 'admin.help.boss.tip',
+  },
+  {
     id: 'karaktar',
     bild: `${ICON}hjalm.webp`,
     titel: 'admin.help.character.title',
@@ -156,6 +164,7 @@ export function Hjalp() {
     sales: <Knapp namn={t('nav.sales')} bild="salda" />,
     alts: <Knapp namn={t('nav.alts')} bild="alt-vy" />,
     characters: <Knapp namn={t('nav.characters')} bild="karaktarer" />,
+    bosses: <Knapp namn={t('nav.bosses')} bild="bossar" />,
     help: <Link to="/hjalp">{t('nav.help')}</Link>,
   }
   const text = (key: Key) => rich(t(key), delar)

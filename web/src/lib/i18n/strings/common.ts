@@ -18,6 +18,7 @@ export const sv = {
   'nav.alts': 'Alts',
   'nav.sales': 'Försäljning',
   'nav.chronicle': 'Krönikan',
+  'nav.bosses': 'Bossar',
   'nav.guests': 'Gäster',
   'nav.help': 'Hjälp',
 
@@ -62,6 +63,7 @@ export const en: { [K in keyof typeof sv]: string } = {
   'nav.alts': 'Alts',
   'nav.sales': 'Sales',
   'nav.chronicle': 'Chronicle',
+  'nav.bosses': 'Bosses',
   'nav.guests': 'Guests',
   'nav.help': 'Help',
 

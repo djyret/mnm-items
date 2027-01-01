@@ -3,11 +3,11 @@ import { useAuth, type Access } from './auth'
 import { supabase } from './supabase'
 
 /** Områden som adminpanelen styr. Databasen spärrar läsningen; det här styr meny och sidor. */
-export type Area = 'forradet' | 'kronikan' | 'stilbibeln' | 'gaster'
+export type Area = 'forradet' | 'kronikan' | 'stilbibeln' | 'gaster' | 'bossar'
 
 /** Namn och beskrivning slås upp vid rendering så att språkbytet slår igenom:
  *  t(`admin.area.${area}`), t(`admin.area.${area}.covers`) och t(`admin.minRole.${nivå}`). */
-export const AREAS: Area[] = ['forradet', 'kronikan', 'stilbibeln', 'gaster']
+export const AREAS: Area[] = ['forradet', 'kronikan', 'stilbibeln', 'gaster', 'bossar']
 
 // Samma steg som can_view_area() i databasen: besökare < gäst < läsare < redaktör < admin
 const RANK: Record<Access, number> = { visitor: 0, guest: 1, reader: 2, editor: 3, admin: 4 }
@@ -25,7 +25,7 @@ interface AreaAccess {
 const AreaContext = createContext<AreaAccess | null>(null)
 
 // Tills inställningen laddats visas allt: databasen spärrar ändå det som inte får läsas
-const OPEN: Record<Area, AreaLevel> = { forradet: 'visitor', kronikan: 'visitor', stilbibeln: 'visitor', gaster: 'visitor' }
+const OPEN: Record<Area, AreaLevel> = { forradet: 'visitor', kronikan: 'visitor', stilbibeln: 'visitor', gaster: 'visitor', bossar: 'visitor' }
 
 export function AreaProvider({ children }: { children: ReactNode }) {
   const { access } = useAuth()
