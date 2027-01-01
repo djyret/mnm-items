@@ -62,8 +62,8 @@ function GuestArmoryFor({ char, editable, onCharChange }: { char: GuestCharacter
   const [building, setBuilding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function savePoints(points: Record<string, number>) {
-    const { error } = await supabase.from('guest_characters').update({ stat_points: points }).eq('id', char.id)
+  async function savePoints(points: Record<string, number>, trait: string | null) {
+    const { error } = await supabase.from('guest_characters').update({ stat_points: points, stat_trait: trait }).eq('id', char.id)
     if (!error) await onCharChange()
     return error?.message ?? null
   }
@@ -204,8 +204,8 @@ function GuestArmoryFor({ char, editable, onCharChange }: { char: GuestCharacter
         />
         <div className="armory__side">
           <BonusPanel worn={[...shown.values()]} compare={wish ? [...now.values()] : undefined}
-            base={baseFor(char.race, char.class, char.stat_points)} />
-          <BaseStatsPanel race={char.race} cls={char.class} points={char.stat_points} editable={editable} onSave={savePoints} />
+            base={baseFor(char.race, char.class, char.stat_points)} trait={char.stat_trait} />
+          <BaseStatsPanel race={char.race} cls={char.class} points={char.stat_points} trait={char.stat_trait} editable={editable} onSave={savePoints} />
           {selected && active ? (
             <GuestSlotPanel key={`${active.id}:${selected}`} char={char} set={active} slot={selected}
               item={shown.get(selected) ?? null} editable={editable} onChange={gear.reload}

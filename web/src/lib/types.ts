@@ -13,6 +13,8 @@ export interface Character {
   portrait_path: string | null
   /** Bonuspoängen vid skapandet, t.ex. { WIS: 6, STA: 4 } (högst 10) */
   stat_points: Record<string, number>
+  /** Attributet som traiten höjer med 5 % (t.ex. WIS för Wise), null = ingen vald */
+  stat_trait: string | null
   created_at: string
 }
 

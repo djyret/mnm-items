@@ -108,8 +108,8 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
     await gear.reload()
   }
 
-  async function savePoints(points: Record<string, number>) {
-    const { error } = await supabase.from('characters').update({ stat_points: points }).eq('id', char.id)
+  async function savePoints(points: Record<string, number>, trait: string | null) {
+    const { error } = await supabase.from('characters').update({ stat_points: points, stat_trait: trait }).eq('id', char.id)
     if (!error) await reload()
     return error?.message ?? null
   }
@@ -234,8 +234,8 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
         <div className="armory__side">
           {/* Stats först: rutan står still när slotpanelen under växer och krymper */}
           <BonusPanel worn={[...shown.values()]} compare={activeSet ? [...worn.values()] : undefined}
-            base={baseFor(char.race, char.class, char.stat_points)} />
-          <BaseStatsPanel race={char.race} cls={char.class} points={char.stat_points} editable={canEdit} onSave={savePoints} />
+            base={baseFor(char.race, char.class, char.stat_points)} trait={char.stat_trait} />
+          <BaseStatsPanel race={char.race} cls={char.class} points={char.stat_points} trait={char.stat_trait} editable={canEdit} onSave={savePoints} />
           {selected && activeSet && (
             <SetSlotPanel char={char} setId={activeSet.id} slot={selected} item={shown.get(selected) ?? null} items={items} onChange={gear.reload}
               focusKey={focusKey} onEnchant={(item) => setDialog({ kind: 'enchant', item, setId: activeSet.id })} />

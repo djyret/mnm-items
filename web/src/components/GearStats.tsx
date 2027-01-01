@@ -1,6 +1,7 @@
 // Statsrutan i spelets stil (Health/Mana/End/AC, Statistik, Resistenser). Utan grundstats bara
 // bonus från gear; med grundstats visas attributen som grund + gear.
 // Används i Armory och på startsidans karaktärsblad.
+import { TRAITS, cleanTrait, traitBonus } from '../lib/basestats'
 import { statHelp } from '../lib/constants'
 import { useI18n } from '../lib/i18n'
 import type { Item } from '../lib/types'
@@ -26,19 +27,32 @@ function sumStats(worn: Item[]): Record<string, number> {
 
 /**
  * Statsrutan. Med compare (önskeset) visas skillnaden mot det karaktären har på sig nu. Med base
- * (grundstats per attribut: ras + klass + bonuspoäng) visas attributen som grund + gear.
+ * (ras + klass + bonuspoäng, och rasens resistenser) visas raderna som grund + gear, och då
+ * räknas även traiten med (+5 % på ett attribut).
  */
-export function BonusPanel({ worn, compare, base }: { worn: Item[]; compare?: Item[]; base?: Record<string, number> | null }) {
+export function BonusPanel({ worn, compare, base, trait }: {
+  worn: Item[]
+  compare?: Item[]
+  base?: Record<string, number> | null
+  trait?: string | null
+}) {
   const { t, lang } = useI18n()
   const totals = sumStats(worn)
   const before = compare ? sumStats(compare) : null
+  // Procenten räknas på hela summan, så utan grundstats går den inte att visa rätt
+  const boosted = base ? cleanTrait(trait) : null
+  const bonus = (k: string, gear: number) => (k === boosted ? traitBonus((base?.[k] ?? 0) + gear) : 0)
   const cell = (k: string) => {
     const gear = totals[k] ?? 0
     const own = base?.[k]
-    const v = gear + (own ?? 0)
-    const diff = before ? gear - (before[k] ?? 0) : 0
+    const extra = bonus(k, gear)
+    const v = gear + (own ?? 0) + extra
+    const old = before?.[k] ?? 0
+    const diff = before ? gear + extra - old - bonus(k, old) : 0
     const help = statHelp(k, lang)
-    const split = own != null ? t('armory.stats.split', { base: own, gear }) : null
+    const split = own != null
+      ? t('armory.stats.split', { base: own, gear }) + (boosted && k === boosted ? ` + ${TRAITS[boosted]} ${extra}` : '')
+      : null
     return (
       <div key={k} className="gstats__row" title={[help, split].filter(Boolean).join('\n')}>
         <dt>{SHORT[k] ?? k}</dt>
@@ -59,6 +73,7 @@ export function BonusPanel({ worn, compare, base }: { worn: Item[]; compare?: It
       <small className="bonus__note">
         {t(compare ? 'armory.sets.bonusNote' : 'armory.bonusNote', { count: worn.length })}
         {base && ` ${t('armory.stats.withBase')}`}
+        {boosted && ` ${t('armory.stats.trait', { trait: TRAITS[boosted], n: bonus(boosted, totals[boosted] ?? 0), attr: boosted })}`}
       </small>
     </div>
   )

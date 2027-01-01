@@ -21,6 +21,8 @@ export interface GuestCharacter {
   race: string | null
   level: number | null
   stat_points: Record<string, number>
+  /** Attributet som traiten höjer med 5 % (t.ex. WIS för Wise), null = ingen vald */
+  stat_trait: string | null
   created_at: string
 }
 

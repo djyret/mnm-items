@@ -2085,6 +2085,8 @@ blockquote.kr-note { font-family: var(--font-title); font-weight: 700; }
 .basestats__table thead th { color: var(--text-dim); font-weight: 400; font-size: 0.82rem; }
 .basestats__table small { color: var(--text-dim); }
 .basestats__points { white-space: nowrap; }
+.basestats__trait { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin-top: 0.6rem; }
+.basestats__trait select { flex: 1 1 12rem; }
 .basestats__points span { display: inline-block; min-width: 1.6em; }
 .basestats__points .btn { min-width: 1.8rem; padding-inline: 0.3rem; }
 

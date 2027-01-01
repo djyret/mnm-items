@@ -129,7 +129,8 @@ export const sv = {
 
   // Grundstats
   'armory.stats.split': 'Grund {base} + gear {gear}',
-  'armory.stats.withBase': 'Attributen visas med grundstats (ras, klass och bonuspoäng).',
+  'armory.stats.withBase': 'Attribut och resistenser visas däremot med grundstats (ras, klass och bonuspoäng).',
+  'armory.stats.trait': 'Traiten {trait} ger +{n} {attr}.',
   'armory.base.title': 'Grundstats',
   'armory.base.left': '{n} bonuspoäng kvar',
   'armory.base.allPlaced': 'Alla bonuspoäng placerade',
@@ -144,6 +145,8 @@ export const sv = {
   'armory.base.noData': 'Wikin har inga grundstats för {race} än.',
   'armory.base.unknownRace': 'Rasen "{race}" känns inte igen. Välj ras i listan på karaktären.',
   'armory.base.badCombo': 'Enligt wikin finns inte den här kombinationen av ras och klass.',
+  'armory.base.trait': 'Trait',
+  'armory.base.noTrait': 'Ingen som höjer stats',
   'armory.base.source': 'Grundstats från',
 
   // Setbyggaren
@@ -321,7 +324,8 @@ export const en: { [K in keyof typeof sv]: string } = {
   'wiki.fillEmpty': 'Fill empty fields from the wiki',
 
   'armory.stats.split': 'Base {base} + gear {gear}',
-  'armory.stats.withBase': 'Attributes include base stats (race, class and bonus points).',
+  'armory.stats.withBase': 'Attributes and resistances do include base stats (race, class and bonus points).',
+  'armory.stats.trait': 'The {trait} trait gives +{n} {attr}.',
   'armory.base.title': 'Base stats',
   'armory.base.left': '{n} bonus points left',
   'armory.base.allPlaced': 'All bonus points placed',
@@ -336,6 +340,8 @@ export const en: { [K in keyof typeof sv]: string } = {
   'armory.base.noData': 'The wiki has no base stats for {race} yet.',
   'armory.base.unknownRace': 'The race "{race}" is not recognised. Pick a race from the list on the character.',
   'armory.base.badCombo': 'According to the wiki this race and class combination does not exist.',
+  'armory.base.trait': 'Trait',
+  'armory.base.noTrait': 'None that raises stats',
   'armory.base.source': 'Base stats from',
 
   'builder.open': 'Build set',

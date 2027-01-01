@@ -7,7 +7,8 @@
 // (https://varnarok.games/monsters-and-memories/resources/starting-statistics-distribution):
 // Wizard rättad därifrån (wikin gav DEX 4, INT 4). Varje ras ger 114 och varje klass 8; fyra rader
 // hos Varnarok (Goblin BST, Dwarf RNG, Human RNG, Wood Elf ROG) bryter mot det och är skrivfel där.
-// Taken finns bara hos wikin och är inte kontrollerade.
+// Taken finns bara hos wikin och är inte kontrollerade. Spelet visar samma som här för Halfling Druid
+// utan gear (2027-01-01).
 
 /** Ordningen i alla tabeller nedan. */
 export const ATTRS = ['STR', 'STA', 'DEX', 'AGI', 'INT', 'WIS', 'CHA'] as const
@@ -47,6 +48,23 @@ const RACE_BASE: Record<string, number[] | null> = {
   GOB: [15, 15, 19, 19, 17, 16, 13],
   VRN: null,
 }
+
+/**
+ * Rasens +5 på två resistenser. Allt annat börjar på 0. Från Varnarok Games traitlista; Halfling är
+ * kontrollerad mot spelet 2027-01-01 (utan gear: Corruption 5, Disease 5, resten 0).
+ */
+const RACE_RESISTS: Record<string, string[]> = {
+  HUM: ['SV_CORRUPTION', 'SV_HOLY'],
+  GNM: ['SV_ELEC', 'SV_POISON'],
+  DGN: ['SV_CORRUPTION', 'SV_HOLY'],
+  DWF: ['SV_COLD', 'SV_MAGIC'],
+  ELF: ['SV_ELEC', 'SV_FIRE'],
+  DEF: ['SV_CORRUPTION', 'SV_HOLY'],
+  OGR: ['SV_COLD', 'SV_MAGIC'],
+  HFL: ['SV_CORRUPTION', 'SV_DISEASE'],
+  GOB: ['SV_DISEASE', 'SV_POISON'],
+}
+const RACE_RESIST = 5
 
 const CLASS_BONUS: Record<string, Partial<Record<Attr, number>>> = {
   ARC: { STR: 2, DEX: 4, AGI: 2 },
@@ -127,6 +145,22 @@ const CAPS: Record<string, Record<string, number[]>> = {
 
 const DEFAULT_CAP = 30
 
+/**
+ * Traits (Major Combat) som ger +5 % på ett attribut. Man väljer en när karaktären skapas.
+ * Namnen är spelets egna. Kontrollerat mot spelet 2027-01-01: Halfling Druid med Wise har
+ * 167 WIS av grund + gear + enchants och spelet visar 175. Buffar räknas inte med i procenten.
+ * Traits för resistenser finns också, men källorna är oense om procenten, så de är inte med.
+ */
+export const TRAITS: Record<Attr, string> = {
+  STR: 'Strong', STA: 'Tough', DEX: 'Dexterous', AGI: 'Agile', INT: 'Intelligent', WIS: 'Wise', CHA: 'Charismatic',
+}
+
+/** Attributet som karaktärens trait höjer, eller null. */
+export const cleanTrait = (raw: unknown): Attr | null => ATTRS.find((a) => a === raw) ?? null
+
+/** +5 % på summan av grund, gear och enchants, avrundat nedåt. */
+export const traitBonus = (total: number): number => Math.max(0, Math.floor(total / 20))
+
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
 
 /** Rasens kod ur det som står på karaktären ("Wood Elf", "Woodelf", "ELF", "Human" …), annars null. */
@@ -205,8 +239,10 @@ export function cleanPoints(raw: unknown): StatPoints {
   return out
 }
 
-/** Grund + poäng per attribut för statsrutan, eller null om grundstats saknas. */
+/** Grund + poäng per attribut och rasens resistenser för statsrutan, eller null om grundstats saknas. */
 export function baseFor(race: string | null, cls: string | null, points: unknown): Record<string, number> | null {
   const b = baseStats(race, cls)
-  return b ? withPoints(b, cleanPoints(points)) : null
+  if (!b) return null
+  const resists = RACE_RESISTS[raceCode(race) ?? ''] ?? []
+  return { ...withPoints(b, cleanPoints(points)), ...Object.fromEntries(resists.map((k) => [k, RACE_RESIST])) }
 }

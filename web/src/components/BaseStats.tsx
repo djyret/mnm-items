@@ -1,26 +1,30 @@
 // Grundstats i Armory: rasens och klassens värden plus de 10 bonuspoäng spelaren placerar när
-// karaktären skapas. Siffrorna kommer från wikins Character Planner (lib/basestats.ts).
+// karaktären skapas, och traiten som höjer ett attribut med 5 %. Siffrorna kommer från wikins Character Planner (lib/basestats.ts).
 import { useState } from 'react'
 import {
-  ATTRS, BONUS_POINTS, RACES, baseStats, canAdd, cleanPoints, comboKnown, pointsUsed, raceCode,
+  ATTRS, BONUS_POINTS, RACES, TRAITS, baseStats, canAdd, cleanPoints, cleanTrait, comboKnown, pointsUsed, raceCode,
   withPoints, type Attr, type StatPoints,
 } from '../lib/basestats'
 import { useI18n } from '../lib/i18n'
 import { WIKI_HOME } from '../lib/wiki'
 
-export function BaseStatsPanel({ race, cls, points, editable, onSave }: {
+// Wizards klassbonus, traits och rasernas resistenser
+const VARNAROK = 'https://varnarok.games/monsters-and-memories/resources/traits'
+
+export function BaseStatsPanel({ race, cls, points, trait, editable, onSave }: {
   race: string | null
   cls: string | null
   points: unknown
+  trait: string | null
   editable: boolean
-  onSave: (p: StatPoints) => Promise<string | null>
+  onSave: (p: StatPoints, trait: Attr | null) => Promise<string | null>
 }) {
   const { t } = useI18n()
-  const saved = cleanPoints(points)
-  const [draft, setDraft] = useState<StatPoints | null>(null)
+  const saved = { points: cleanPoints(points), trait: cleanTrait(trait) }
+  const [draft, setDraft] = useState<{ points: StatPoints; trait: Attr | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const p = draft ?? saved
+  const { points: p, trait: chosen } = draft ?? saved
   const b = baseStats(race, cls)
 
   if (!b) {
@@ -36,12 +40,12 @@ export function BaseStatsPanel({ race, cls, points, editable, onSave }: {
   const change = (a: Attr, d: number) => {
     const next = { ...p, [a]: Math.max(0, (p[a] ?? 0) + d) }
     if (!next[a]) delete next[a]
-    setDraft(next)
+    setDraft({ points: next, trait: chosen })
   }
   async function save() {
     setBusy(true)
     setError(null)
-    const err = await onSave(p)
+    const err = await onSave(p, chosen)
     setBusy(false)
     if (err) setError(err)
     else setDraft(null)
@@ -85,6 +89,15 @@ export function BaseStatsPanel({ race, cls, points, editable, onSave }: {
           ))}
         </tbody>
       </table>
+      <label className="basestats__trait">
+        <span>{t('armory.base.trait')}</span>
+        {editable ? (
+          <select value={chosen ?? ''} disabled={busy} onChange={(e) => setDraft({ points: p, trait: cleanTrait(e.target.value) })}>
+            <option value="">{t('armory.base.noTrait')}</option>
+            {ATTRS.map((a) => <option key={a} value={a}>{`${TRAITS[a]} (+5 % ${a})`}</option>)}
+          </select>
+        ) : <span>{chosen ? `${TRAITS[chosen]} (+5 % ${chosen})` : t('armory.base.noTrait')}</span>}
+      </label>
       {editable && draft !== null && (
         <div className="actions">
           <button type="button" className="btn btn--small btn--primary" disabled={busy} onClick={save}>{t('common.save')}</button>
@@ -93,6 +106,7 @@ export function BaseStatsPanel({ race, cls, points, editable, onSave }: {
       )}
       <small className="wiki-credit">
         {t('armory.base.source')} <a href={`${WIKI_HOME}/character-planner`} target="_blank" rel="noreferrer">Monsters and Memories Wiki</a>
+        {' · '}<a href={VARNAROK} target="_blank" rel="noreferrer">Varnarok Games</a>
       </small>
     </details>
   )

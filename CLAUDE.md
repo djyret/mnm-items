@@ -11,7 +11,7 @@ Läs först:
 
 - `web/`: frontend. `src/pages/` sidor, `src/components/`, `src/lib/` (supabase-klient, auth, access, store, i18n, kronikan, items).
 - `supabase/migrations/`: schema och RLS. `supabase/functions/`: `parse-item` (läser item-skärmdump), `berattelse` (krönika/saga), `seriebild`, `wiki-item` (uppslag mot Monsters and Memories Wiki, secret `MNM_WIKI_KEY`), `wiki-index` (admin fyller `wiki_items` för setbyggaren); gemensam `_shared/auth.ts` och `_shared/wiki.ts`.
-- Setbyggaren och grundstats: `web/src/lib/setbuilder.ts` (vikter, uträkning), `lib/wikiindex.ts`, `lib/basestats.ts` (ras, klass, bonuspoäng, tak från wikins Character Planner). Kopian av wikins items är godkänd av Gromple för gängets bruk; den får aldrig bli publik.
+- Setbyggaren och grundstats: `web/src/lib/setbuilder.ts` (vikter, uträkning), `lib/wikiindex.ts`, `lib/basestats.ts` (ras, klass, bonuspoäng, tak från wikins Character Planner; traits och rasernas resistenser från Varnarok Games). Kopian av wikins items är godkänd av Gromple för gängets bruk; den får aldrig bli publik.
 - Enchants: `web/src/lib/enchants.ts` (tabell per slot, värden per nivå), `components/EnchantPicker.tsx`. Högerklicksmenyn i Armory: `components/ItemMenu.tsx`.
 - Bossar (`#/bossar`): `web/src/lib/bossar.ts` (regler och uträkning av summons), `components/BossForms.tsx`, `pages/Bossar.tsx`. Bockar och summons skrivs bara via RPC (`set_boss_qty`, `summon_boss` m.fl.).
 - `scripts/check-access.mjs`: kontrollerar vad en utloggad besökare får göra mot produktion.
@@ -42,7 +42,7 @@ Publicering: push till `main` bygger och publicerar via GitHub Actions. Edge Fun
 - Namn: `ÅÅÅÅMMDDHHMMSS_<namn>.sql`. Ny policy eller tabell ska följa mönstret i `20261120130000_lock_writes.sql` och `20261120150000_area_access.sql`.
 - Körs mot produktion via Management API (`POST /v1/projects/zqdccfjisvkovuikrick/database/query`, `SUPABASE_ACCESS_TOKEN` i `.env`) eller `npx supabase db push --linked`.
 - Torrkör först i `begin; … rollback;` med `set local role anon` och `request.jwt.claims` för att testa policyerna. Kör skarpt bara efter Daniels ja, och registrera sedan raden i `supabase_migrations.schema_migrations`.
-- Facit över körda migrationer: valvet `verktyg/mnm-items-migrationer.md`. Status 2027-01-01: alla 25 filer i `supabase/migrations/` är körda; senaste `20270101120000_bossar.sql`.
+- Facit över körda migrationer: valvet `verktyg/mnm-items-migrationer.md`. Status 2027-01-01: alla 26 filer i `supabase/migrations/` är körda; senaste `20270101130000_stat_trait.sql`.
 
 ## Språk (sv/en)
 
