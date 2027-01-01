@@ -1,12 +1,12 @@
-// Bossar som summonas med items: en ruta per boss med vem som har vilka delar, hur många summons det
-// räcker till och vad som saknas. Gäster bockar i sina egna karaktärer, redaktörer alla.
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+// Bossar som summonas med items. Överst en ruta per boss med antalet summons; klickar man på en öppnas
+// vem som har vilka delar och vad som saknas (#/bossar/:id). Gäster bockar i sina egna karaktärer, redaktörer alla.
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { AllyEditor, BossEditor, SummonForm } from '../components/BossForms'
 import { ClassIcon } from '../components/ClassIcon'
 import { ItemIcon } from '../components/ItemTooltip'
 import { useAuth } from '../lib/auth'
-import { finishedReady, missingForNext, qtyOf, setsReady, undoSummon, useBosses, type Bearer, type Boss, type BossKill, type BossPart, type ChapterRef, type Qty } from '../lib/bossar'
+import { finishedReady, missingForNext, qtyOf, setsReady, summonsReady, undoSummon, useBosses, type Bearer, type Boss, type BossKill, type BossPart, type ChapterRef, type Qty } from '../lib/bossar'
 import { useI18n } from '../lib/i18n'
 import { formatDay } from '../lib/kronikan'
 
@@ -19,6 +19,7 @@ const PORTRAITS: Record<string, string> = {
 }
 
 export function Bossar() {
+  const { id } = useParams()
   const { access, canEdit } = useAuth()
   const { data, error, reload, setQty } = useBosses()
   const { t } = useI18n()
@@ -29,6 +30,16 @@ export function Bossar() {
   const mayEdit = (b: Bearer) => canEdit || (guest && b.kind === 'guest' && b.mine)
 
   const qty = qtyOf(data?.holdings ?? [])
+  const boss = data?.bosses.find((b) => b.id === id)
+  const partsOf = (b: Boss) => data?.parts.filter((p) => p.boss_id === b.id) ?? []
+
+  // På en låg skärm hamnar den öppnade bossen nedanför rutorna: rulla dit, annars ser klicket ut att inte göra något
+  const detail = useRef<HTMLDivElement>(null)
+  const shown = boss?.id
+  useEffect(() => {
+    const el = detail.current
+    if (shown && el && el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView()
+  }, [shown])
   const [before, after] = t('bossar.noCharacters', { guests: '|' }).split('|')
 
   return (
@@ -62,16 +73,36 @@ export function Bossar() {
         !error && <div className="panel empty">{t('common.loading')}</div>
       ) : (
         <>
-          {canEdit && data.bosses.length > 0 && <PersonPicker roster={data.roster} value={picked} onChange={setPicked} />}
           {data.bosses.length === 0 && <div className="panel empty">{t('bossar.empty')}</div>}
-          {data.bosses.map((b) => (
-            <BossCard key={b.id} boss={b} parts={data.parts.filter((p) => p.boss_id === b.id)} roster={data.roster} picked={picked} qty={qty}
-              chapters={data.chapters} canEdit={canEdit} mayEdit={mayEdit} onQty={setQty} reload={reload} />
-          ))}
-          {data.bosses.length > 0 && <KillLog kills={data.kills} bosses={data.bosses} chapters={data.chapters} canEdit={canEdit} reload={reload} />}
+          <ul className="boss-tiles">
+            {data.bosses.map((b) => (
+              <li key={b.id}><BossTile boss={b} ready={summonsReady(b, partsOf(b), data.roster, qty)} current={b.id === boss?.id} /></li>
+            ))}
+          </ul>
+          {boss && (
+            <div ref={detail} className="boss-detail">
+              {canEdit && <PersonPicker roster={data.roster} value={picked} onChange={setPicked} />}
+              <BossCard key={boss.id} boss={boss} parts={partsOf(boss)} roster={data.roster} picked={picked} qty={qty}
+                chapters={data.chapters} canEdit={canEdit} mayEdit={mayEdit} onQty={setQty} reload={reload} />
+            </div>
+          )}
+          {data.bosses.length > 0 && <KillLog kills={boss ? data.kills.filter((k) => k.boss_id === boss.id) : data.kills} bosses={data.bosses} chapters={data.chapters} canEdit={canEdit} reload={reload} />}
         </>
       )}
     </div>
+  )
+}
+
+/** Översiktens ruta: bild, namn och antal summons. Klick på den öppna bossen stänger den. */
+function BossTile({ boss, ready, current }: { boss: Boss; ready: number; current: boolean }) {
+  const { t } = useI18n()
+  const portrait = PORTRAITS[boss.name]
+  return (
+    <Link to={current ? '/bossar' : `/bossar/${boss.id}`} className={`boss-tile${current ? ' is-active' : ''}`} aria-current={current || undefined}>
+      <img className="boss__portrait" src={`${import.meta.env.BASE_URL}${portrait ? `bilder/bossar/${portrait}` : 'ui/ikon-bossar'}.webp`} alt="" />
+      <span className="boss-tile__name">{boss.name}</span>
+      <span className={`boss-tile__ready${ready ? ' is-ready' : ''}`}><b>{ready}</b> {t(ready === 1 ? 'bossar.tile.one' : 'bossar.tile.many')}</span>
+    </Link>
   )
 }
 

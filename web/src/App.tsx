@@ -100,7 +100,7 @@ function Shell() {
           <Route path="/karaktar/:id" element={F(<Armory />)} />
           <Route path="/alt" element={F(<AltVy />)} />
           <Route path="/salda" element={F(<Salda />)} />
-          <Route path="/bossar" element={<RequireArea area="bossar"><Bossar /></RequireArea>} />
+          <Route path="/bossar/:id?" element={<RequireArea area="bossar"><Bossar /></RequireArea>} />
           <Route path="/gaster" element={<RequireArea area="gaster"><Gaster /></RequireArea>} />
           <Route path="/gast/:id" element={<RequireArea area="gaster"><GastArmory /></RequireArea>} />
           <Route path="/kronikan" element={K(<Kronikan />)} />

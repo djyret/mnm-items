@@ -2686,6 +2686,20 @@ input:not([type='checkbox']):not([type='radio']):focus, textarea:focus, select:f
 @media (prefers-reduced-motion: reduce) { .item-hover { animation: none; } }
 
 /* ---------- Bossar: vem har vilka summon-delar ---------- */
+.boss-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; list-style: none; margin: 0 0 1.4rem; padding: 0; }
+.boss-tiles li { display: grid; }
+.boss-tile { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 0.5rem; padding: 1rem 0.8rem 0.8rem; border: 1px solid var(--bronze-dark); border-radius: var(--radius); background: #1f1008; color: var(--text); text-align: center; text-decoration: none; }
+.boss-tile:hover { border-color: var(--bronze-light); background: #28160c; }
+.boss-tile:focus-visible { outline: 2px solid var(--bronze-light); outline-offset: 2px; }
+.boss-tile.is-active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); background: #2c190d; }
+.boss-tile .boss__portrait { width: 100%; max-width: 9rem; height: auto; aspect-ratio: 1; }
+.boss-tile__name { align-self: center; font-family: var(--font-title); font-variant: small-caps; font-size: 1.15rem; line-height: 1.2; color: #f0e4c8; }
+.boss-tile__ready { color: var(--text-dim); }
+.boss-tile__ready b { display: block; font-family: var(--font-title); font-size: 2.2rem; line-height: 1.1; }
+.boss-tile__ready.is-ready { color: var(--text); }
+.boss-tile__ready.is-ready b { color: var(--gold); }
+.boss-detail { scroll-margin-top: 1rem; }
+@media (max-width: 700px) { .boss-tiles { grid-template-columns: 1fr 1fr; gap: 0.7rem; } }
 .boss { min-width: 0; }
 .boss__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; }
 .boss__portrait { width: 84px; height: 84px; object-fit: cover; border: 1px solid #111; border-radius: 2px; box-shadow: 0 0 0 1px var(--bronze-dark), 0 4px 10px rgba(0, 0, 0, 0.5); }

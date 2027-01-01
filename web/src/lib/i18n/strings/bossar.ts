@@ -2,11 +2,13 @@
 
 export const sv = {
   'bossar.title': 'Bossar',
-  'bossar.intro': 'Bocka i vilka summon-items du har, så ser alla hur många försök ni har ihop.',
-  'bossar.introRead': 'Här ser du vilka summon-items som finns och hur många försök de räcker till.',
+  'bossar.intro': 'Så många summons har ni ihop. Klicka på en boss för att se vem som har vad och vad som saknas, och för att bocka i dina delar.',
+  'bossar.introRead': 'Så många summons har ni ihop. Klicka på en boss för att se vem som har vad och vad som saknas.',
   'bossar.empty': 'Inga bossar än.',
   'bossar.noCharacters': 'Du har ingen gästkaraktär än. Skapa en under {guests}, så kan du bocka i dina delar här.',
   'bossar.size': '{n} spelare',
+  'bossar.tile.one': 'summon klar',
+  'bossar.tile.many': 'summons klara',
   'bossar.ready.0': 'Ingen summon klar',
   'bossar.ready.1': '1 summon klar',
   'bossar.ready.n': '{n} summons klara',
@@ -96,11 +98,13 @@ export const sv = {
 
 export const en: { [K in keyof typeof sv]: string } = {
   'bossar.title': 'Bosses',
-  'bossar.intro': 'Tick the summon items you have, and everyone sees how many attempts you have together.',
-  'bossar.introRead': 'See which summon items we have and how many attempts they cover.',
+  'bossar.intro': 'This is how many summons you have together. Click a boss to see who has what and what is missing, and to tick your own parts.',
+  'bossar.introRead': 'This is how many summons you have together. Click a boss to see who has what and what is missing.',
   'bossar.empty': 'No bosses yet.',
   'bossar.noCharacters': 'You have no guest character yet. Create one under {guests}, then you can tick your parts here.',
   'bossar.size': '{n} players',
+  'bossar.tile.one': 'summon ready',
+  'bossar.tile.many': 'summons ready',
   'bossar.ready.0': 'No summon ready',
   'bossar.ready.1': '1 summon ready',
   'bossar.ready.n': '{n} summons ready',
