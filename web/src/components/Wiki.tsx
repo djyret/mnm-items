@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fitsSlot } from '../lib/armory'
 import { useI18n } from '../lib/i18n'
 import { WIKI_HOME, searchWiki, wikiIdFromUrl, type WikiHit } from '../lib/wiki'
@@ -18,14 +18,22 @@ export function WikiCredit() {
  * Sökruta mot wikin med förslag medan man skriver (från två bokstäver, kort fördröjning så att
  * wikins gräns på 120 anrop/minut inte nås). Med slot visas bara items som passar där.
  */
-export function WikiSearch({ onPick, initial = '', busy = false, slot }: {
+export function WikiSearch({ onPick, initial = '', busy = false, slot, focusKey = 0 }: {
   onPick: (hit: WikiHit) => void
   initial?: string
   busy?: boolean
   /** Slotplats (t.ex. FINGER_1): filtrera förslagen */
   slot?: string
+  /** Höjs när sökrutan ska få fokus (Byt ut … i Armorys meny) */
+  focusKey?: number
 }) {
   const { t } = useI18n()
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!focusKey) return
+    input.current?.focus({ preventScroll: true })
+    input.current?.scrollIntoView({ block: 'center' })
+  }, [focusKey])
   const [q, setQ] = useState(initial)
   const [hits, setHits] = useState<WikiHit[] | null>(null)
   const [searching, setSearching] = useState(false)
@@ -60,6 +68,7 @@ export function WikiSearch({ onPick, initial = '', busy = false, slot }: {
   return (
     <div className="wiki-search">
       <input
+        ref={input}
         className="wiki-search__input"
         value={q}
         onChange={(e) => {

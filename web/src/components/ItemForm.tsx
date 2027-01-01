@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { CLASSES, KNOWN_FLAGS, SLOTS, STATUSES, slotIcon, statLabel, statusLabel } from '../lib/constants'
 import { useI18n } from '../lib/i18n'
+import { enchantSlots, hasEnchant, isListed } from '../lib/enchants'
 import { ClassIcon } from './ClassIcon'
+import { EnchantPicker } from './EnchantPicker'
 import { PriceInput } from './Money'
 import { useStore } from '../lib/store'
 import { useChapters } from '../lib/armory'
@@ -153,9 +155,17 @@ function StatsEditor({ legend, value, onChange }: {
     : <div className="stats-edit__inner">{body}</div>
 }
 
+/** Hopfällda fält. open gäller bara när formuläret öppnas, så att rutan inte fälls ihop medan man skriver. */
+function ByHand({ open, children }: { open: boolean; children: ReactNode }) {
+  const { t } = useI18n()
+  const [start] = useState(open)
+  return <details className="byhand" open={start}><summary>{t('armory.enchant.byHand')}</summary>{children}</details>
+}
+
 export function ItemFields({ draft, onChange }: Props) {
   const set = <K extends keyof ItemDraft>(k: K, v: ItemDraft[K]) => onChange({ ...draft, [k]: v })
   const { t } = useI18n()
+  const enchSlots = enchantSlots(draft)
   const flags = [...KNOWN_FLAGS, ...draft.flags.filter((f) => !KNOWN_FLAGS.includes(f))]
 
   return (
@@ -216,12 +226,24 @@ export function ItemFields({ draft, onChange }: Props) {
 
       <fieldset className="field field--wide stats-edit stats-edit--enchant">
         <legend>Enchant</legend>
-        <label className="field">
-          <span>{t('forradet.form.enchantName')}</span>
-          <input value={draft.enchant_name ?? ''} placeholder="Enchant Necklace: Greater Wisdom"
-            onChange={(e) => set('enchant_name', e.target.value || null)} />
-        </label>
-        <StatsEditor value={draft.enchant_stats} onChange={(v) => set('enchant_stats', v)} />
+        {enchSlots.length > 0 && (
+          <EnchantPicker slots={enchSlots} value={draft.enchant_stats}
+            onPick={(e) => onChange({ ...draft, enchant_name: e.name, enchant_stats: e.stats })} />
+        )}
+        {hasEnchant(draft) && (
+          <button type="button" className="btn btn--small btn--ghost" onClick={() => onChange({ ...draft, enchant_name: null, enchant_stats: {} })}>
+            {t('armory.enchant.remove')}
+          </button>
+        )}
+        {/* För hand: öppet från början när väljaren inte räcker till */}
+        <ByHand open={enchSlots.length === 0 || (hasEnchant(draft) && !isListed(draft.enchant_stats, enchSlots))}>
+          <label className="field">
+            <span>{t('forradet.form.enchantName')}</span>
+            <input value={draft.enchant_name ?? ''} placeholder="Enchant Necklace: Greater Wisdom"
+              onChange={(e) => set('enchant_name', e.target.value || null)} />
+          </label>
+          <StatsEditor value={draft.enchant_stats} onChange={(v) => set('enchant_stats', v)} />
+        </ByHand>
       </fieldset>
 
       <label className="field field--wide">

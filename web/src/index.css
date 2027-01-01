@@ -2685,6 +2685,58 @@ input:not([type='checkbox']):not([type='radio']):focus, textarea:focus, select:f
 @keyframes item-hover-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .item-hover { animation: none; } }
 
+/* ---------- Armory: högerklicksmeny, rutor ovanpå sidan och enchant-väljaren ---------- */
+.item-menu {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1001; /* över item-rutan */
+  width: max-content;
+  min-width: 13rem;
+  max-width: min(22rem, calc(100vw / var(--z) - 16px));
+  max-height: calc(100vh / var(--z) - 16px);
+  overflow-y: auto;
+  padding: 0.3rem;
+  zoom: var(--z);
+  visibility: hidden; /* tills platsen är uträknad */
+  background: #1f1008;
+  border: 1px solid var(--bronze-dark);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.7);
+}
+.item-menu__title { padding: 0.3rem 0.6rem 0.4rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--bronze-dark); font-family: var(--font-title); font-size: 0.85rem; color: var(--gold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-menu__head { padding: 0.4rem 0.6rem 0.15rem; font-size: 0.85rem; color: var(--text-dim); }
+.item-menu__row { appearance: none; display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 2.1rem; padding: 0.25rem 0.6rem; border: 0; border-radius: 2px; background: none; color: #f0e4c8; font: inherit; text-align: left; cursor: pointer; }
+.item-menu__row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-menu__row .item-menu__icon { flex: none; overflow: visible; }
+.item-menu__row .item-icon { width: 26px; height: 26px; flex: none; }
+.item-menu__row:hover, .item-menu__row:focus { outline: none; background: rgba(224, 184, 114, 0.18); color: #fff6df; }
+.item-menu__row:focus-visible { box-shadow: inset 0 0 0 1px var(--bronze-light); }
+.item-menu__row--danger { color: #f0a597; }
+
+.modal { width: min(38rem, calc(100vw / var(--z) - 24px)); max-width: none; max-height: calc(100vh / var(--z) - 32px); padding: 0; border: 0; background: none; color: var(--text); overflow: auto; zoom: var(--z); }
+.modal--wide { width: min(56rem, calc(100vw / var(--z) - 24px)); }
+.modal::backdrop { background: rgba(6, 5, 4, 0.72); }
+.modal__panel { margin: 0; }
+.modal__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.modal__head .panel-title { min-width: 0; overflow-wrap: anywhere; }
+
+.enchants__table { width: 100%; border-collapse: collapse; }
+.enchants__table th { padding: 0.2rem 0.3rem; font-weight: 400; color: var(--text-dim); font-size: 0.85rem; }
+.enchants__table th[scope='row'] { text-align: left; white-space: nowrap; font-size: 1rem; color: var(--text); }
+.enchants__table .enchants__slot { padding-top: 0.6rem; text-align: left; font-family: var(--font-title); color: var(--gold); }
+.enchants__table td { padding: 0.15rem; }
+.enchants__table .chip { width: 100%; min-width: 2.6rem; justify-content: center; font-variant-numeric: tabular-nums; }
+.byhand { margin-top: 0.7rem; }
+.byhand summary { cursor: pointer; color: var(--text-dim); }
+.byhand[open] summary { margin-bottom: 0.5rem; }
+@media (max-width: 600px) {
+  .enchants__table th { padding-inline: 0.1rem; font-size: 0.72rem; }
+  .enchants__table th[scope='row'] { white-space: normal; font-size: 0.88rem; line-height: 1.15; }
+  .enchants__table td { padding: 0.15rem 0.08rem; }
+  .enchants__table .chip { min-width: 0; min-height: 2.4rem; padding-inline: 0.1rem; }
+}
+
 /* ---------- Bossar: vem har vilka summon-delar ---------- */
 .boss-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; list-style: none; margin: 0 0 1.4rem; padding: 0; }
 .boss-tiles li { display: grid; }

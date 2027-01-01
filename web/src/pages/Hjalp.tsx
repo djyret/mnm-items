@@ -128,6 +128,14 @@ const AMNEN: Amne[] = [
     steg: ['admin.help.character.s1', 'admin.help.character.s2', 'admin.help.character.s3', 'admin.help.character.s4'],
   },
   {
+    id: 'enchant',
+    bild: slotIcon('FINGER'),
+    titel: 'admin.help.enchant.title',
+    kort: 'admin.help.enchant.short',
+    steg: ['admin.help.enchant.s1', 'admin.help.enchant.s2', 'admin.help.enchant.s3', 'admin.help.enchant.s4'],
+    tips: 'admin.help.enchant.tip',
+  },
+  {
     id: 'andra',
     bild: slotIcon('INVENTORY'),
     titel: 'admin.help.fix.title',

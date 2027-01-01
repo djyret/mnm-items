@@ -2,6 +2,7 @@
 // gear_set_items). Set-items görs om till Item-form så att dockan, tooltipen och statsrutan
 // kan visa dem precis som riktig utrustning.
 import { useCallback, useEffect, useState } from 'react'
+import type { Enchant } from './enchants'
 import { emptyDraft, itemIconUrl, parsedToDraft } from './items'
 import { supabase } from './supabase'
 import type { Item, ParsedItem } from './types'
@@ -110,6 +111,12 @@ export async function putSetItems(setId: string, rows: { slot: string; row: Row 
 
 export async function putSetItem(setId: string, slot: string, row: Row): Promise<string | null> {
   const { error } = await supabase.from('gear_set_items').upsert({ set_id: setId, slot, ...row })
+  return error?.message ?? null
+}
+
+/** Enchanten på ett set-item. Bara statsen sparas; tooltipen visar "Enchant +4 WIS". */
+export async function setSetEnchant(setId: string, slot: string, e: Enchant | null): Promise<string | null> {
+  const { error } = await supabase.from('gear_set_items').update({ enchant_stats: e?.stats ?? {} }).eq('set_id', setId).eq('slot', slot)
   return error?.message ?? null
 }
 

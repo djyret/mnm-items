@@ -92,6 +92,19 @@ export const sv = {
   'armory.sets.remove': 'Ta bort ur settet',
   'armory.sets.cantUse': '{name} kan inte bära det här (klass eller ras).',
 
+  // Högerklicksmenyn, redigera och enchants
+  'armory.menu.edit': 'Redigera item',
+  'armory.menu.replace': 'Byt ut …',
+  'armory.menu.search': 'Sök på wikin …',
+  'armory.menu.equipIn': 'Ta på ({slot})',
+  'armory.edit.title': 'Redigera {name}',
+  'armory.enchant.add': 'Lägg till enchant',
+  'armory.enchant.change': 'Byt enchant',
+  'armory.enchant.remove': 'Ta bort enchant',
+  'armory.enchant.title': 'Enchant på {name}',
+  'armory.enchant.plain': 'Vanlig',
+  'armory.enchant.byHand': 'Skriv för hand',
+
   'wiki.title': 'Wikin',
   'wiki.credit': 'Itemdata från',
   'wiki.search': 'Sök',
@@ -268,6 +281,18 @@ export const en: { [K in keyof typeof sv]: string } = {
   'armory.sets.put': 'Put in the set',
   'armory.sets.remove': 'Remove from the set',
   'armory.sets.cantUse': '{name} cannot use this (class or race).',
+
+  'armory.menu.edit': 'Edit item',
+  'armory.menu.replace': 'Replace …',
+  'armory.menu.search': 'Search the wiki …',
+  'armory.menu.equipIn': 'Put on ({slot})',
+  'armory.edit.title': 'Edit {name}',
+  'armory.enchant.add': 'Add enchant',
+  'armory.enchant.change': 'Change enchant',
+  'armory.enchant.remove': 'Remove enchant',
+  'armory.enchant.title': 'Enchant on {name}',
+  'armory.enchant.plain': 'Plain',
+  'armory.enchant.byHand': 'Enter by hand',
 
   'wiki.title': 'Wiki',
   'wiki.credit': 'Item data from',

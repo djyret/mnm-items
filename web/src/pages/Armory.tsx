@@ -4,28 +4,40 @@ import { WikiSearch } from '../components/Wiki'
 import { BaseStatsPanel } from '../components/BaseStats'
 import { baseFor } from '../lib/basestats'
 import { SetBuilder } from '../components/SetBuilder'
-import { MAX_SETS, asItem, putSetItem, putSetItems, removeSetItem, rowFromIndex, rowFromStash, rowFromWiki, useGearSets } from '../lib/gearsets'
+import { MAX_SETS, asItem, putSetItem, putSetItems, removeSetItem, rowFromIndex, rowFromStash, rowFromWiki, setSetEnchant, useGearSets } from '../lib/gearsets'
 import { fetchWikiItem } from '../lib/wiki'
 import { StatusBadge } from '../components/Badges'
 import { ClassIcon } from '../components/ClassIcon'
 import { DollGrid, DollSlot } from '../components/Doll'
+import { EnchantDialog } from '../components/EnchantPicker'
 import { Icon } from '../components/Icon'
+import { ItemEditDialog } from '../components/ItemEditDialog'
 import { useItemHover } from '../components/ItemHover'
+import { useItemMenu, type MenuEntry } from '../components/ItemMenu'
 import { ItemIcon, ItemTooltip } from '../components/ItemTooltip'
 import {
-  EQUIP_SLOTS, canEquipOn, equipItem, equippedBy, fitsSlot, slotBase, slotLabel,
+  EQUIP_SLOTS, canEquipOn, equipItem, equippedBy, fitsSlot, slotBase, slotLabel, slotsFor,
   unequipItem, useChapters, wearerOf,
 } from '../lib/armory'
 import { useAuth } from '../lib/auth'
 import { CLASSES } from '../lib/constants'
 import { BonusPanel } from '../components/GearStats'
+import { enchantSlots, hasEnchant } from '../lib/enchants'
 import { useI18n } from '../lib/i18n'
-import { canUse, compressImage, deleteImages, itemIconUrl, uploadImage } from '../lib/items'
+import { canUse, compressImage, deleteImages, itemIconUrl, saveItemEdit, saveItemEnchant, uploadImage } from '../lib/items'
 import { useStore } from '../lib/store'
 import { imageUrl, supabase } from '../lib/supabase'
 import type { Character, Item, ItemEvent } from '../lib/types'
 
 type Tab = 'equipped' | 'stash' | 'history'
+/** Rutan ovanpå sidan. setId: itemet ligger i ett önskeset */
+type Dialog = { kind: 'edit' | 'enchant'; item: Item; setId?: string }
+/** Menyn visar så många av karaktärens andra items direkt; resten finns i slotpanelen */
+const SWAP_MAX = 6
+
+/** Karaktärens andra items som går att ta på i slotten (ägda eller lånade, med känd slot). */
+const swapsFor = (items: Item[], char: Character, slot: string, item: Item | null | undefined) =>
+  items.filter((i) => i.id !== item?.id && i.slots.length > 0 && fitsSlot(i, slot) && canEquipOn(i, char.id))
 
 export function Armory() {
   const { id } = useParams()
@@ -49,7 +61,11 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
   const { t } = useI18n()
   const { canEdit } = useAuth()
   const { reload } = useStore()
+  const navigate = useNavigate()
   const [selected, setSelected] = useState<string | null>(null)
+  // "Byt ut …" i menyn: öppna slotten med markören i wikisöket
+  const [search, setSearch] = useState<{ slot: string; n: number } | null>(null)
+  const [dialog, setDialog] = useState<Dialog | null>(null)
   const [building, setBuilding] = useState(false)
   const [tab, setTab] = useState<Tab>('equipped')
   // 'now' = det karaktären har på sig, annars id för ett önskeset
@@ -57,6 +73,7 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
   const [setError, setSetError] = useState<string | null>(null)
   const gear = useGearSets(char.id)
   const hover = useItemHover()
+  const menu = useItemMenu(hover.hide)
   const worn = useMemo(() => equippedBy(items, char.id), [items, char.id])
   const activeSet = gear.sets.find((s) => s.id === view) ?? null
   const shown = useMemo(() => {
@@ -97,9 +114,75 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
     return error?.message ?? null
   }
 
+  /** Menyval som sparar direkt */
+  async function act(fn: () => Promise<string | null>) {
+    setSetError(null)
+    const err = await fn()
+    // Förrådslistan går att ändra även när ett önskeset visas, så båda hämtas om
+    await Promise.all([reload(), gear.reload()])
+    if (err) setSetError(err)
+  }
+
+  const select = (slot: string | null) => {
+    setSearch(null)
+    setSelected(slot)
+  }
+  const searchIn = (slot: string) => {
+    setSelected(slot)
+    setSearch((s) => ({ slot, n: (s?.n ?? 0) + 1 }))
+  }
+  const focusKey = search && search.slot === selected ? search.n : 0
+
+  const enchantEntry = (item: Item, setId?: string): MenuEntry[] => (enchantSlots(item).length === 0 ? [] : [
+    { label: t(hasEnchant(item) ? 'armory.enchant.change' : 'armory.enchant.add'), run: () => setDialog({ kind: 'enchant', item, setId }) },
+  ])
+  const iconOf = (i: Item) => <ItemIcon src={itemIconUrl(i)} slot={i.slots[0]} size="sm" />
+
+  /** Menyn för en slot i dockan (och i listan Utrustat) */
+  function slotMenu(slot: string): MenuEntry[] {
+    if (!canEdit) return []
+    const item = shown.get(slot)
+    if (activeSet) {
+      if (!item) return [{ label: t('armory.menu.search'), run: () => searchIn(slot) }]
+      return [
+        ...enchantEntry(item, activeSet.id),
+        { label: t('armory.menu.replace'), run: () => searchIn(slot) },
+        ...(item.wiki_url ? [{ label: t('wiki.open'), run: () => { window.open(item.wiki_url!, '_blank', 'noopener') } }] : []),
+        { label: t('armory.sets.remove'), danger: true, run: () => act(() => removeSetItem(activeSet.id, slot)) },
+      ]
+    }
+    const swaps = swapsFor(items, char, slot, item).slice(0, SWAP_MAX)
+      .map((i): MenuEntry => ({ label: i.name, icon: iconOf(i), run: () => act(() => equipItem(i.id, slot)) }))
+    return [
+      ...(item ? [{ label: t('armory.menu.edit'), run: () => setDialog({ kind: 'edit', item }) }, ...enchantEntry(item)] : []),
+      ...(swaps.length ? [{ heading: t(item ? 'armory.swapFor' : 'armory.putOn') }, ...swaps] : []),
+      { label: t(item ? 'armory.menu.replace' : 'armory.menu.search'), run: () => searchIn(slot) },
+      ...(item ? [
+        { label: t('armory.openItem'), run: () => navigate(`/item/${item.id}`) },
+        { label: t('armory.unequip'), danger: true, run: () => act(() => unequipItem(item.id)) },
+      ] : []),
+    ]
+  }
+
+  /** Menyn för ett item i Förråd: går att ta på direkt i varje slot det passar i */
+  function stashMenu(item: Item): MenuEntry[] {
+    if (!canEdit) return []
+    const fits = canEquipOn(item, char.id) ? slotsFor(item) : []
+    return [
+      ...fits.map((s) => ({
+        label: fits.length > 1 ? t('armory.menu.equipIn', { slot: slotLabel(s) }) : t('armory.equip'),
+        run: () => act(() => equipItem(item.id, s)),
+      })),
+      { label: t('armory.menu.edit'), run: () => setDialog({ kind: 'edit', item }) },
+      ...enchantEntry(item),
+      { label: t('armory.openItem'), run: () => navigate(`/item/${item.id}`) },
+    ]
+  }
+
   const slotButton = (slot: string) => (
     <DollSlot key={slot} slot={slot} item={shown.get(slot)} selected={selected === slot} hover={hover}
-      onSelect={() => setSelected(selected === slot ? null : slot)} />
+      onSelect={() => select(selected === slot ? null : slot)}
+      {...menu.bind(shown.get(slot)?.name ?? slotLabel(slot), () => slotMenu(slot))} />
   )
 
   return (
@@ -121,12 +204,12 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
       {/* Flikarna ligger ovanför båda kolumnerna så att dockan och statsrutan börjar i samma höjd */}
       <nav className="kr-tabs armory__sets" aria-label={t('armory.sets.label')}>
         <button type="button" className={`kr-tab${view === 'now' ? ' active' : ''}`} aria-pressed={view === 'now'}
-          onClick={() => { setView('now'); setSelected(null) }}>
+          onClick={() => { setView('now'); select(null) }}>
           {t('armory.sets.now')}
         </button>
         {gear.sets.map((s) => (
           <button key={s.id} type="button" className={`kr-tab${view === s.id ? ' active' : ''}`} aria-pressed={view === s.id}
-            onClick={() => { setView(s.id); setSelected(null) }}
+            onClick={() => { setView(s.id); select(null) }}
             onDoubleClick={() => canEdit && view === s.id && renameSet()}>
             {s.name}
           </button>
@@ -153,9 +236,13 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
             base={baseFor(char.race, char.class, char.stat_points)} />
           <BaseStatsPanel race={char.race} cls={char.class} points={char.stat_points} editable={canEdit} onSave={savePoints} />
           {selected && activeSet && (
-            <SetSlotPanel char={char} setId={activeSet.id} slot={selected} item={shown.get(selected) ?? null} items={items} onChange={gear.reload} />
+            <SetSlotPanel char={char} setId={activeSet.id} slot={selected} item={shown.get(selected) ?? null} items={items} onChange={gear.reload}
+              focusKey={focusKey} onEnchant={(item) => setDialog({ kind: 'enchant', item, setId: activeSet.id })} />
           )}
-          {selected && !activeSet && <SlotPanel char={char} slot={selected} item={worn.get(selected) ?? null} items={items} />}
+          {selected && !activeSet && (
+            <SlotPanel char={char} slot={selected} item={worn.get(selected) ?? null} items={items} focusKey={focusKey}
+              onDialog={(kind, item) => setDialog({ kind, item })} />
+          )}
           {!selected && <div className="panel armory__hint">{t(activeSet ? 'armory.sets.pickSlot' : 'armory.pickSlot')}</div>}
         </div>
       </div>
@@ -177,10 +264,28 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
           </button>
         ))}
       </nav>
-      {tab === 'equipped' && <EquippedList worn={worn} />}
-      {tab === 'stash' && <StashList char={char} items={items} />}
+      {tab === 'equipped' && <EquippedList worn={worn} menu={(s, i) => menu.bind(i.name, () => (activeSet ? stashMenu(i) : slotMenu(s)))} />}
+      {tab === 'stash' && <StashList char={char} items={items} menu={(i) => menu.bind(i.name, () => stashMenu(i))} />}
       {tab === 'history' && <History char={char} />}
       {hover.tip}
+      {menu.menu}
+      {dialog?.kind === 'edit' && (
+        <ItemEditDialog item={dialog.item} ownership onClose={() => setDialog(null)}
+          onSave={async (draft) => {
+            const err = await saveItemEdit(dialog.item, draft)
+            if (!err) await reload()
+            return err
+          }} />
+      )}
+      {dialog?.kind === 'enchant' && (
+        <EnchantDialog item={dialog.item} onClose={() => setDialog(null)}
+          onSave={async (e) => {
+            const { item, setId } = dialog
+            const err = setId ? await setSetEnchant(setId, item.equipped_slot!, e) : await saveItemEnchant(item, e)
+            if (!err) await (setId ? gear.reload() : reload())
+            return err
+          }} />
+      )}
     </div>
   )
 }
@@ -235,7 +340,14 @@ function Portrait({ char }: { char: Character }) {
 
 // ---------- Vald slot ----------
 
-function SlotPanel({ char, slot, item, items }: { char: Character; slot: string; item: Item | null; items: Item[] }) {
+function SlotPanel({ char, slot, item, items, focusKey, onDialog }: {
+  char: Character
+  slot: string
+  item: Item | null
+  items: Item[]
+  focusKey: number
+  onDialog: (kind: Dialog['kind'], item: Item) => void
+}) {
   const { canEdit } = useAuth()
   const { reload, charById } = useStore()
   const navigate = useNavigate()
@@ -244,8 +356,7 @@ function SlotPanel({ char, slot, item, items }: { char: Character; slot: string;
   const [error, setError] = useState<string | null>(null)
   const hover = useItemHover()
 
-  // Ägda eller lånade items med känd slot som passar här
-  const own = items.filter((i) => i.id !== item?.id && i.slots.length > 0 && fitsSlot(i, slot) && canEquipOn(i, char.id))
+  const own = swapsFor(items, char, slot, item)
   // Lediga items hos andra som karaktären kan bära (att låna)
   const others = items.filter((i) =>
     i.status === 'ledig' && i.holder_id !== char.id && i.slots.length > 0 && fitsSlot(i, slot) && canUse(i, char))
@@ -271,6 +382,12 @@ function SlotPanel({ char, slot, item, items }: { char: Character; slot: string;
             <p className="note">{t('armory.borrowedFrom', { name: charById(item.holder_id)?.name ?? '?' })}</p>
           )}
           <div className="actions">
+            {canEdit && <button type="button" className="btn btn--small" onClick={() => onDialog('edit', item)}>{t('armory.menu.edit')}</button>}
+            {canEdit && enchantSlots(item).length > 0 && (
+              <button type="button" className="btn btn--small" onClick={() => onDialog('enchant', item)}>
+                {t(hasEnchant(item) ? 'armory.enchant.change' : 'armory.enchant.add')}
+              </button>
+            )}
             <Link className="btn btn--small" to={`/item/${item.id}`}>{t('armory.openItem')}</Link>
             {canEdit && <button className="btn btn--small btn--ghost" disabled={busy} onClick={() => run(() => unequipItem(item.id))}>{t('armory.unequip')}</button>}
           </div>
@@ -303,7 +420,7 @@ function SlotPanel({ char, slot, item, items }: { char: Character; slot: string;
         <>
           <h3 className="armory__sub">{t('wiki.inSlot')}</h3>
           {/* key: ny sökruta per slot så att förra sökningen inte hänger kvar */}
-          <WikiSearch key={slot} slot={slot}
+          <WikiSearch key={slot} slot={slot} focusKey={focusKey}
             onPick={(h) => navigate(`/ny?karaktar=${char.id}&slot=${slot}&wiki=${encodeURIComponent(h.id)}`)} />
         </>
       )}
@@ -328,13 +445,15 @@ function SlotPanel({ char, slot, item, items }: { char: Character; slot: string;
 
 // ---------- Slot i ett önskeset ----------
 
-function SetSlotPanel({ char, setId, slot, item, items, onChange }: {
+function SetSlotPanel({ char, setId, slot, item, items, onChange, focusKey, onEnchant }: {
   char: Character
   setId: string
   slot: string
   item: Item | null
   items: Item[]
   onChange: () => Promise<void>
+  focusKey: number
+  onEnchant: (item: Item) => void
 }) {
   const { canEdit } = useAuth()
   const { charById } = useStore()
@@ -373,6 +492,11 @@ function SetSlotPanel({ char, setId, slot, item, items, onChange }: {
           <div className="armory__tooltip"><ItemTooltip item={item} compact iconUrl={itemIconUrl(item)} /></div>
           {item.classes.length > 0 && char.class && !canUse(item, char) && <p className="warn">{t('armory.sets.cantUse', { name: char.name })}</p>}
           <div className="actions">
+            {canEdit && enchantSlots(item).length > 0 && (
+              <button type="button" className="btn btn--small" onClick={() => onEnchant(item)}>
+                {t(hasEnchant(item) ? 'armory.enchant.change' : 'armory.enchant.add')}
+              </button>
+            )}
             {item.wiki_url && <a className="btn btn--small" href={item.wiki_url} target="_blank" rel="noreferrer">{t('wiki.open')}</a>}
             {canEdit && <button className="btn btn--small btn--ghost" disabled={busy} onClick={() => run(() => removeSetItem(setId, slot))}>{t('armory.sets.remove')}</button>}
           </div>
@@ -384,7 +508,7 @@ function SetSlotPanel({ char, setId, slot, item, items, onChange }: {
       {canEdit && (
         <>
           <h3 className="armory__sub">{t('armory.sets.fromWiki')}</h3>
-          <WikiSearch key={slot} slot={slot} busy={busy} onPick={(h) => fromWiki(h.id)} />
+          <WikiSearch key={slot} slot={slot} busy={busy} focusKey={focusKey} onPick={(h) => fromWiki(h.id)} />
           {stash.length > 0 && (
             <>
               <h3 className="armory__sub">{t('armory.sets.fromStash')}</h3>
@@ -410,7 +534,9 @@ function SetSlotPanel({ char, setId, slot, item, items, onChange }: {
 
 // ---------- Flikar ----------
 
-function EquippedList({ worn }: { worn: Map<string, Item> }) {
+type RowMenu = ReturnType<ReturnType<typeof useItemMenu>['bind']>
+
+function EquippedList({ worn, menu }: { worn: Map<string, Item>; menu: (slot: string, item: Item) => RowMenu }) {
   const { t } = useI18n()
   const chapters = useChapters()
   const title = (cid: string | null) => chapters.find((c) => c.id === cid)
@@ -424,7 +550,7 @@ function EquippedList({ worn }: { worn: Map<string, Item> }) {
           const i = worn.get(s)!
           const ch = title(i.found_chapter_id)
           return (
-            <li key={s}>
+            <li key={s} {...menu(s, i)}>
               <span className="armory__slotname">{slotLabel(s)}</span>
               <ItemIcon src={itemIconUrl(i)} slot={slotBase(s)} size="sm" />
               <Link to={`/item/${i.id}`} {...hover.bind(i)}>{i.name}</Link>
@@ -437,7 +563,7 @@ function EquippedList({ worn }: { worn: Map<string, Item> }) {
   )
 }
 
-function StashList({ char, items }: { char: Character; items: Item[] }) {
+function StashList({ char, items, menu }: { char: Character; items: Item[]; menu: (item: Item) => RowMenu }) {
   const { t } = useI18n()
   const list = items.filter((i) =>
     i.status !== 'sald' && !(i.equipped_slot && wearerOf(i) === char.id) &&
@@ -449,7 +575,7 @@ function StashList({ char, items }: { char: Character; items: Item[] }) {
       {hover.tip}
       <ul className="armory__list armory__list--wide">
         {list.map((i) => (
-          <li key={i.id}>
+          <li key={i.id} {...menu(i)}>
             <ItemIcon src={itemIconUrl(i)} slot={i.slots[0]} size="sm" />
             <Link to={`/item/${i.id}`} {...hover.bind(i)}>{i.name}</Link>
             <StatusBadge item={i} />

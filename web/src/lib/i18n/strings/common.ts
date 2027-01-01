@@ -42,6 +42,7 @@ export const sv = {
   'common.cancel': 'Avbryt',
   'common.edit': 'Redigera',
   'common.delete': 'Ta bort',
+  'common.close': 'Stäng',
   'common.loading': 'Laddar…',
   'common.back': 'Tillbaka',
 } as const
@@ -87,6 +88,7 @@ export const en: { [K in keyof typeof sv]: string } = {
   'common.cancel': 'Cancel',
   'common.edit': 'Edit',
   'common.delete': 'Delete',
+  'common.close': 'Close',
   'common.loading': 'Loading…',
   'common.back': 'Back',
 }

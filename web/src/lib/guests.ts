@@ -158,6 +158,9 @@ function rowFromDraft(d: ItemDraft, icon: string | null): Row {
   }
 }
 
+/** Ett redan inlagt item tillbaka till rad, efter redigering eller ny enchant. */
+export const rowFromItem = (d: ItemDraft): Row => rowFromDraft(d, d.wiki_icon)
+
 export function rowFromWiki(item: ParsedItem, wiki: WikiRef): Row {
   return rowFromDraft({ ...parsedToDraft(item, emptyDraft()), ...wikiFields(wiki) }, wiki.icon)
 }

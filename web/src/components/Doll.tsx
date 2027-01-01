@@ -1,5 +1,5 @@
 // Karaktärsfönstret i Armory: slotplatserna runt porträttet som i spelet. Delas av gänget och gästerna.
-import type { ReactNode } from 'react'
+import type { MouseEventHandler, ReactNode } from 'react'
 import { DOLL, slotBase, slotLabel } from '../lib/armory'
 import { itemIconUrl } from '../lib/items'
 import type { Item } from '../lib/types'
@@ -23,12 +23,13 @@ export function DollGrid({ slot, portrait, className = '' }: {
 }
 
 /** En slot som knapp: klick väljer den, hover visar item-rutan. */
-export function DollSlot({ slot, item, selected, onSelect, hover }: {
+export function DollSlot({ slot, item, selected, onSelect, hover, onContextMenu }: {
   slot: string
   item: Item | undefined
   selected: boolean
   onSelect: () => void
   hover: ReturnType<typeof useItemHover>
+  onContextMenu?: MouseEventHandler<HTMLElement>
 }) {
   return (
     <button
@@ -37,6 +38,7 @@ export function DollSlot({ slot, item, selected, onSelect, hover }: {
       aria-pressed={selected}
       title={item ? undefined : slotLabel(slot)}
       {...hover.bind(item)}
+      onContextMenu={onContextMenu}
       // Klicket öppnar slotpanelen med samma item; rutan behövs inte längre
       onClick={() => { hover.hide(); onSelect() }}
     >

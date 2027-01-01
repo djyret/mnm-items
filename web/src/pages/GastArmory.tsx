@@ -5,8 +5,11 @@ import { Link, useParams } from 'react-router-dom'
 import { ClassIcon } from '../components/ClassIcon'
 import { DollGrid, DollSlot } from '../components/Doll'
 import { BonusPanel } from '../components/GearStats'
+import { EnchantDialog } from '../components/EnchantPicker'
 import { Icon } from '../components/Icon'
+import { ItemEditDialog } from '../components/ItemEditDialog'
 import { useItemHover } from '../components/ItemHover'
+import { useItemMenu, type MenuEntry } from '../components/ItemMenu'
 import { ItemTooltip } from '../components/ItemTooltip'
 import { WikiSearch } from '../components/Wiki'
 import { fitsSlot, slotLabel } from '../lib/armory'
@@ -15,9 +18,10 @@ import { BaseStatsPanel } from '../components/BaseStats'
 import { baseFor } from '../lib/basestats'
 import { SetBuilder } from '../components/SetBuilder'
 import {
-  MAX_GUEST_WISHES, asGuestItem, guestInfo, putGuestItem, putGuestItems, removeGuestItem, rowFromIndex,
+  MAX_GUEST_WISHES, asGuestItem, guestInfo, putGuestItem, putGuestItems, removeGuestItem, rowFromIndex, rowFromItem,
   rowFromScreenshot, rowFromWiki, useGuestCharacters, useGuestGear, type GuestCharacter, type GuestSet,
 } from '../lib/guests'
+import { enchantSlots, hasEnchant } from '../lib/enchants'
 import { useI18n } from '../lib/i18n'
 import { canUse, itemIconUrl } from '../lib/items'
 import { supabase } from '../lib/supabase'
@@ -48,9 +52,13 @@ function GuestArmoryFor({ char, editable, onCharChange }: { char: GuestCharacter
   const { t } = useI18n()
   const gear = useGuestGear(char.id)
   const hover = useItemHover()
+  const menu = useItemMenu(hover.hide)
   // null = "Nu", annars id för ett önskeset
   const [view, setView] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  // "Byt ut …" i menyn: öppna slotten med markören i wikisöket
+  const [search, setSearch] = useState<{ slot: string; n: number } | null>(null)
+  const [dialog, setDialog] = useState<{ kind: 'edit' | 'enchant'; item: Item; setId: string } | null>(null)
   const [building, setBuilding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -112,6 +120,40 @@ function GuestArmoryFor({ char, editable, onCharChange }: { char: GuestCharacter
     setSelected(null)
   }
 
+  const searchIn = (slot: string) => {
+    setSelected(slot)
+    setSearch((s) => ({ slot, n: (s?.n ?? 0) + 1 }))
+  }
+
+  /** Samma meny som i gängets Armory. I ett önskeset går itemen att byta men inte redigera. */
+  function slotMenu(slot: string): MenuEntry[] {
+    if (!editable || !active) return []
+    const item = shown.get(slot)
+    const setId = active.id
+    if (!item) return [{ label: t('armory.menu.search'), run: () => searchIn(slot) }]
+    return [
+      ...(wish ? [] : [{ label: t('armory.menu.edit'), run: () => setDialog({ kind: 'edit', item, setId }) }]),
+      ...(enchantSlots(item).length ? [{
+        label: t(hasEnchant(item) ? 'armory.enchant.change' : 'armory.enchant.add'), run: () => setDialog({ kind: 'enchant', item, setId }),
+      }] : []),
+      { label: t('armory.menu.replace'), run: () => searchIn(slot) },
+      ...(item.wiki_url ? [{ label: t('wiki.open'), run: () => { window.open(item.wiki_url!, '_blank', 'noopener') } }] : []),
+      {
+        label: t(wish ? 'armory.sets.remove' : 'armory.unequip'), danger: true,
+        run: async () => {
+          setError(await removeGuestItem(setId, slot))
+          await gear.reload()
+        },
+      },
+    ]
+  }
+
+  async function saveItem(d: NonNullable<typeof dialog>, changes: Partial<Item>) {
+    const err = await putGuestItem(d.setId, d.item.equipped_slot!, rowFromItem({ ...d.item, ...changes }))
+    if (!err) await gear.reload()
+    return err
+  }
+
   return (
     <div className="page">
       <Link to="/gaster" className="back"><Icon name="vanster" size={14} /> {t('gaster.title')}</Link>
@@ -151,7 +193,8 @@ function GuestArmoryFor({ char, editable, onCharChange }: { char: GuestCharacter
           className={wish ? 'doll--set' : ''}
           slot={(s) => (
             <DollSlot key={s} slot={s} item={shown.get(s)} selected={selected === s} hover={hover}
-              onSelect={() => setSelected(selected === s ? null : s)} />
+              onSelect={() => { setSearch(null); setSelected(selected === s ? null : s) }}
+              {...menu.bind(shown.get(s)?.name ?? slotLabel(s), () => slotMenu(s))} />
           )}
           portrait={(
             <figure className="doll__portrait">
@@ -165,7 +208,8 @@ function GuestArmoryFor({ char, editable, onCharChange }: { char: GuestCharacter
           <BaseStatsPanel race={char.race} cls={char.class} points={char.stat_points} editable={editable} onSave={savePoints} />
           {selected && active ? (
             <GuestSlotPanel key={`${active.id}:${selected}`} char={char} set={active} slot={selected}
-              item={shown.get(selected) ?? null} editable={editable} onChange={gear.reload} />
+              item={shown.get(selected) ?? null} editable={editable} onChange={gear.reload}
+              focusKey={search?.slot === selected ? search.n : 0} onDialog={(kind, item) => setDialog({ kind, item, setId: active.id })} />
           ) : (
             <div className="panel armory__hint">{t(editable ? 'gaster.pickSlot' : 'gaster.readOnly')}</div>
           )}
@@ -182,17 +226,25 @@ function GuestArmoryFor({ char, editable, onCharChange }: { char: GuestCharacter
           }} />
       )}
       {hover.tip}
+      {menu.menu}
+      {dialog?.kind === 'edit' && <ItemEditDialog item={dialog.item} onClose={() => setDialog(null)} onSave={(draft) => saveItem(dialog, draft)} />}
+      {dialog?.kind === 'enchant' && (
+        <EnchantDialog item={dialog.item} onClose={() => setDialog(null)}
+          onSave={(e) => saveItem(dialog, { enchant_name: e?.name ?? null, enchant_stats: e?.stats ?? {} })} />
+      )}
     </div>
   )
 }
 
-function GuestSlotPanel({ char, set, slot, item, editable, onChange }: {
+function GuestSlotPanel({ char, set, slot, item, editable, onChange, focusKey, onDialog }: {
   char: GuestCharacter
   set: GuestSet
   slot: string
   item: Item | null
   editable: boolean
   onChange: () => Promise<void>
+  focusKey: number
+  onDialog: (kind: 'edit' | 'enchant', item: Item) => void
 }) {
   const { t } = useI18n()
   const [busy, setBusy] = useState(false)
@@ -253,6 +305,12 @@ function GuestSlotPanel({ char, set, slot, item, editable, onChange }: {
           {item.classes.length > 0 && char.class && !canUse(item, char) && <p className="warn">{t('armory.sets.cantUse', { name: char.name })}</p>}
           {wrongSlot && <p className="warn">{t('gaster.wrongSlot', { slots: item.slots.join(', ') })}</p>}
           <div className="actions">
+            {editable && set.kind === 'now' && <button type="button" className="btn btn--small" onClick={() => onDialog('edit', item)}>{t('armory.menu.edit')}</button>}
+            {editable && enchantSlots(item).length > 0 && (
+              <button type="button" className="btn btn--small" onClick={() => onDialog('enchant', item)}>
+                {t(hasEnchant(item) ? 'armory.enchant.change' : 'armory.enchant.add')}
+              </button>
+            )}
             {item.wiki_url && <a className="btn btn--small" href={item.wiki_url} target="_blank" rel="noreferrer">{t('wiki.open')}</a>}
             {editable && <button className="btn btn--small btn--ghost" disabled={busy} onClick={() => run(() => removeGuestItem(set.id, slot))}>{t('armory.sets.remove')}</button>}
           </div>
@@ -264,7 +322,7 @@ function GuestSlotPanel({ char, set, slot, item, editable, onChange }: {
       {editable && (
         <>
           <h3 className="armory__sub">{t('armory.sets.fromWiki')}</h3>
-          <WikiSearch key={slot} slot={slot} busy={busy} onPick={(h) => fromWiki(h.id)} />
+          <WikiSearch key={slot} slot={slot} busy={busy} focusKey={focusKey} onPick={(h) => fromWiki(h.id)} />
           <h3 className="armory__sub">{t('gaster.fromScreenshot')}</h3>
           <p className="note">{t('gaster.screenshotHelp')}</p>
           <div className="actions">

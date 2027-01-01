@@ -6,7 +6,7 @@ import { ItemTooltip } from '../components/ItemTooltip'
 import { Money, PriceInput } from '../components/Money'
 import { formatPrice } from '../lib/money'
 import { EVENT_NOTES, STATUSES } from '../lib/constants'
-import { compressImage, cropIcon, deleteImages, itemIconUrl, logEvent, parseImage, uploadImage } from '../lib/items'
+import { compressImage, cropIcon, deleteImages, itemIconUrl, logEvent, parseImage, saveItemEdit, uploadImage } from '../lib/items'
 import { useAuth } from '../lib/auth'
 import { useI18n, type Key } from '../lib/i18n'
 import { useStore } from '../lib/store'
@@ -144,15 +144,13 @@ export function ItemPage() {
 
   async function saveEdit() {
     if (!draft) return
-    const { image_path: _i, icon_path: _c, ...rest } = draft
-    const becameSold = rest.status === 'sald' && item!.status !== 'sald'
-    const ok = await patch(
-      rest,
-      becameSold
-        ? [item!.id, 'sald', { from_id: item!.holder_id, note: [rest.sold_to, (rest.sold_price_cp ?? rest.price_cp) ? formatPrice((rest.sold_price_cp ?? rest.price_cp)!) : ''].filter(Boolean).join(' – ') || null }]
-        : [item!.id, 'redigerad', {}],
-    )
-    if (ok) setEditing(false)
+    setBusy(true)
+    setError(null)
+    const err = await saveItemEdit(item!, draft)
+    if (err) setError(err)
+    await reload()
+    setBusy(false)
+    if (!err) setEditing(false)
   }
 
   async function remove() {

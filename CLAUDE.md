@@ -12,6 +12,7 @@ Läs först:
 - `web/`: frontend. `src/pages/` sidor, `src/components/`, `src/lib/` (supabase-klient, auth, access, store, i18n, kronikan, items).
 - `supabase/migrations/`: schema och RLS. `supabase/functions/`: `parse-item` (läser item-skärmdump), `berattelse` (krönika/saga), `seriebild`, `wiki-item` (uppslag mot Monsters and Memories Wiki, secret `MNM_WIKI_KEY`), `wiki-index` (admin fyller `wiki_items` för setbyggaren); gemensam `_shared/auth.ts` och `_shared/wiki.ts`.
 - Setbyggaren och grundstats: `web/src/lib/setbuilder.ts` (vikter, uträkning), `lib/wikiindex.ts`, `lib/basestats.ts` (ras, klass, bonuspoäng, tak från wikins Character Planner). Kopian av wikins items är godkänd av Gromple för gängets bruk; den får aldrig bli publik.
+- Enchants: `web/src/lib/enchants.ts` (tabell per slot, värden per nivå), `components/EnchantPicker.tsx`. Högerklicksmenyn i Armory: `components/ItemMenu.tsx`.
 - Bossar (`#/bossar`): `web/src/lib/bossar.ts` (regler och uträkning av summons), `components/BossForms.tsx`, `pages/Bossar.tsx`. Bockar och summons skrivs bara via RPC (`set_boss_qty`, `summon_boss` m.fl.).
 - `scripts/check-access.mjs`: kontrollerar vad en utloggad besökare får göra mot produktion.
 - `web/public/bilder/` (taverna, skylt) och `web/public/ui/` (läder, papper, sigill, menyikoner som 9-slices): målade bilder med `.json` om ursprung.

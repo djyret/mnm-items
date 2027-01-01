@@ -1,6 +1,8 @@
 import { STAT_GROUPS, normalizeStatKey } from './constants'
+import type { Enchant } from './enchants'
 import { callFunction } from './functions'
 import { getLang, translate } from './i18n'
+import { formatPrice } from './money'
 import { IMAGE_BUCKET, imageUrl, supabase } from './supabase'
 import type { Character, Item, ItemDraft, ParsedItem } from './types'
 
@@ -151,6 +153,28 @@ export async function parseImage(blob: Blob): Promise<ParsedItem> {
     image: await blobToBase64(blob), media_type: blob.type || 'image/webp', width, height,
   })
   return body.item
+}
+
+// ---------- Spara ändringar ----------
+
+/** Sparar formuläret för ett befintligt item och loggar det. Bilderna ändras inte här. */
+export async function saveItemEdit(item: Item, draft: ItemDraft): Promise<string | null> {
+  const { image_path: _i, icon_path: _c, ...rest } = draft
+  const { error } = await supabase.from('items').update(rest).eq('id', item.id)
+  if (error) return error.message
+  if (rest.status === 'sald' && item.status !== 'sald') {
+    const price = rest.sold_price_cp ?? rest.price_cp
+    await logEvent(item.id, 'sald', { from_id: item.holder_id, note: [rest.sold_to, price ? formatPrice(price) : ''].filter(Boolean).join(' – ') || null })
+  } else await logEvent(item.id, 'redigerad')
+  return null
+}
+
+/** Lägger på, byter eller tar bort (null) itemets enchant. */
+export async function saveItemEnchant(item: Item, e: Enchant | null): Promise<string | null> {
+  const { error } = await supabase.from('items').update({ enchant_name: e?.name ?? null, enchant_stats: e?.stats ?? {} }).eq('id', item.id)
+  if (error) return error.message
+  await logEvent(item.id, 'redigerad', { note: e?.name ?? 'Enchant' })
+  return null
 }
 
 // ---------- Händelser ----------
