@@ -3,6 +3,11 @@
 // Monsters and Memories Wikis Character Planner (https://monstersandmemories.wiki/character-planner),
 // hämtade 2026-11-22. Spelet är i early access, så de kan ändras. Wikin saknar grundstats för
 // Deep Dwarf, High Elf, Troll och Var'nai än (null).
+// Kontrollerade 2027-01-01 mot Varnarok Games tabell per ras och klass
+// (https://varnarok.games/monsters-and-memories/resources/starting-statistics-distribution):
+// Wizard rättad därifrån (wikin gav DEX 4, INT 4). Varje ras ger 114 och varje klass 8; fyra rader
+// hos Varnarok (Goblin BST, Dwarf RNG, Human RNG, Wood Elf ROG) bryter mot det och är skrivfel där.
+// Taken finns bara hos wikin och är inte kontrollerade.
 
 /** Ordningen i alla tabeller nedan. */
 export const ATTRS = ['STR', 'STA', 'DEX', 'AGI', 'INT', 'WIS', 'CHA'] as const
@@ -61,7 +66,7 @@ const CLASS_BONUS: Record<string, Partial<Record<Attr, number>>> = {
   SHD: { STR: 3, STA: 2, INT: 3 },
   SHM: { STR: 1, STA: 2, DEX: 1, WIS: 4 },
   SPB: { STR: 2, DEX: 3, INT: 3 },
-  WIZ: { DEX: 4, INT: 4 },
+  WIZ: { STR: 3, DEX: 1, INT: 4 },
 }
 
 /** Högsta värde (grund + bonuspoäng) vid skapandet, per ras och klass. Saknas = 30 som i wikin. */
