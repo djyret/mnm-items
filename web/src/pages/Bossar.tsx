@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AllyEditor, BossEditor, SummonForm } from '../components/BossForms'
 import { ClassIcon } from '../components/ClassIcon'
+import { useItemHover } from '../components/ItemHover'
 import { ItemIcon } from '../components/ItemTooltip'
+import { WikiCredit } from '../components/Wiki'
 import { useAuth } from '../lib/auth'
-import { finishedReady, missingForNext, qtyOf, setsReady, summonsReady, undoSummon, useBosses, type Bearer, type Boss, type BossKill, type BossPart, type ChapterRef, type Qty } from '../lib/bossar'
+import { finishedReady, missingForNext, qtyOf, setsReady, splitLoot, summonsReady, undoSummon, useBosses, type Bearer, type Boss, type BossKill, type BossPart, type ChapterRef, type Qty } from '../lib/bossar'
 import { useI18n } from '../lib/i18n'
 import { formatDay } from '../lib/kronikan'
+import { indexAsItem, indexByName, type WikiIndexItem } from '../lib/wikiindex'
 
 /** Målade porträtt för bossarna vi känner till; nya bossar visas utan bild. */
 const PORTRAITS: Record<string, string> = {
@@ -288,6 +291,17 @@ function KillLog({ kills, bosses, chapters, canEdit, reload }: {
   const { t } = useI18n()
   const [error, setError] = useState<string | null>(null)
 
+  // Loggen sparar bara namnen; ikon, länk och stats kommer ur wikiindexet. Utan det (t.ex. utloggad) visas namnen som text
+  const { bind, tip } = useItemHover()
+  const [items, setItems] = useState<Map<string, WikiIndexItem>>(new Map())
+  const names = [...new Set(kills.flatMap((k) => (k.loot ? [...k.loot.split('\n').map((s) => s.trim()), ...splitLoot(k.loot, () => false)] : [])))].join('\n')
+  useEffect(() => {
+    if (!names) return
+    let stale = false
+    indexByName(names.split('\n')).then((m) => { if (!stale) setItems(m) }, () => {})
+    return () => { stale = true }
+  }, [names])
+
   async function undo(k: BossKill, name: string) {
     if (!confirm(t('bossar.log.undoConfirm', { name }))) return
     setError(await undoSummon(k.id))
@@ -309,7 +323,20 @@ function KillLog({ kills, bosses, chapters, canEdit, reload }: {
                 <div>
                   <strong>{name}</strong> <span className="boss-log__date">{formatDay(k.killed_on)}</span>
                   {k.participants.length > 0 && <div>{k.participants.join(', ')}</div>}
-                  {k.loot && <div>{t('bossar.log.loot', { loot: k.loot })}</div>}
+                  {k.loot && (
+                    <div className="boss-loot">
+                      {t('bossar.log.loot')}
+                      {splitLoot(k.loot, (n) => items.has(n)).map((n, i) => {
+                        const w = items.get(n)
+                        if (!w) return <span key={i}>{n}</span>
+                        return (
+                          <a key={i} href={w.url} target="_blank" rel="noreferrer" {...bind(indexAsItem(w, ''))}>
+                            <ItemIcon src={w.icon} slot={w.slots[0]} size="sm" />{n}
+                          </a>
+                        )
+                      })}
+                    </div>
+                  )}
                   <small>
                     {from && t('bossar.log.used', { names: from })}
                     {chapter && <>{from && ' · '}<Link to={`/kronikan/${chapter.id}`}>{chapter.title}</Link></>}
@@ -321,6 +348,8 @@ function KillLog({ kills, bosses, chapters, canEdit, reload }: {
           })}
         </ul>
       )}
+      {items.size > 0 && <WikiCredit />}
+      {tip}
     </section>
   )
 }

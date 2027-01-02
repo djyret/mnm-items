@@ -18,7 +18,7 @@ export function WikiCredit() {
  * Sökruta mot wikin med förslag medan man skriver (från två bokstäver, kort fördröjning så att
  * wikins gräns på 120 anrop/minut inte nås). Med slot visas bara items som passar där.
  */
-export function WikiSearch({ onPick, initial = '', busy = false, slot, focusKey = 0 }: {
+export function WikiSearch({ onPick, initial = '', busy = false, slot, focusKey = 0, many }: {
   onPick: (hit: WikiHit) => void
   initial?: string
   busy?: boolean
@@ -26,6 +26,11 @@ export function WikiSearch({ onPick, initial = '', busy = false, slot, focusKey 
   slot?: string
   /** Höjs när sökrutan ska få fokus (Byt ut … i Armorys meny) */
   focusKey?: number
+  /**
+   * Flera items i rad: rutan töms efter varje val, och det skrivna kan läggas till även om wikin
+   * saknar det. onText får det som står i rutan, så att ett formulär kan ta med det när man sparar.
+   */
+  many?: { onText: (text: string) => void }
 }) {
   const { t } = useI18n()
   const input = useRef<HTMLInputElement>(null)
@@ -63,6 +68,19 @@ export function WikiSearch({ onPick, initial = '', busy = false, slot, focusKey 
     }
   }, [q])
 
+  function put(text: string) {
+    setQ(text)
+    many?.onText(text)
+  }
+
+  function pick(h: WikiHit) {
+    onPick(h)
+    if (!many) return
+    put('')
+    input.current?.focus({ preventScroll: true })
+  }
+
+  const typed = q.trim()
   const shown = hits?.filter((h) => !slot || fitsSlot({ slots: h.slot }, slot)) ?? null
 
   return (
@@ -75,11 +93,15 @@ export function WikiSearch({ onPick, initial = '', busy = false, slot, focusKey 
           // En inklistrad wikilänk hämtar itemet direkt i stället för att söka
           const id = wikiIdFromUrl(e.target.value)
           if (id) {
-            setQ('')
+            put('')
             onPick({ id, name: id, url: e.target.value.trim(), icon: null, slot: [] })
           } else {
-            setQ(e.target.value)
+            put(e.target.value)
           }
+        }}
+        onKeyDown={(e) => {
+          // Inuti ett formulär skulle Enter annars spara hela formuläret
+          if (many && e.key === 'Enter') e.preventDefault()
         }}
         placeholder={t('wiki.searchPlaceholder')}
         aria-label={t('wiki.searchPlaceholder')}
@@ -94,10 +116,15 @@ export function WikiSearch({ onPick, initial = '', busy = false, slot, focusKey 
               <ItemIcon src={h.icon} slot={h.slot[0]} size="sm" />
               <a href={h.url} target="_blank" rel="noreferrer">{h.name}</a>
               {h.slot.length > 0 && <small>{h.slot.join(' ')}</small>}
-              <button type="button" className="btn btn--small" disabled={busy} onClick={() => onPick(h)}>{t('wiki.use')}</button>
+              <button type="button" className="btn btn--small" disabled={busy} onClick={() => pick(h)}>{t(many ? 'wiki.add' : 'wiki.use')}</button>
             </li>
           ))}
         </ul>
+      )}
+      {many && typed.length > 1 && shown && !searching && !shown.some((h) => h.name.toLowerCase() === typed.toLowerCase()) && (
+        <button type="button" className="btn btn--ghost btn--small" onClick={() => pick({ id: '', name: typed, url: '', icon: null, slot: [] })}>
+          {t('wiki.addAnyway', { name: typed })}
+        </button>
       )}
       <WikiCredit />
     </div>

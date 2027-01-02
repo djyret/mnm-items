@@ -322,6 +322,14 @@ export function useBosses() {
   return { data, error, reload, setQty }
 }
 
+/** Loot sparas som text med ett item per rad. */
+export const joinLoot = (names: string[]) => names.join('\n')
+
+/** Itemen i loggens loot. Äldre, handskrivna rader kan ha flera items med komma emellan. */
+export function splitLoot(loot: string, known: (name: string) => boolean): string[] {
+  return loot.split('\n').flatMap((line) => (known(line.trim()) ? [line] : line.split(','))).map((s) => s.trim()).filter(Boolean)
+}
+
 export interface SummonInput { date: string; participants: string[]; loot: string; chapter: string | null }
 
 export async function summon(boss: Boss, use: UsedPart[], s: SummonInput): Promise<string | null> {

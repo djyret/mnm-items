@@ -48,10 +48,25 @@ export async function loadGear(cls: string | null): Promise<WikiIndexItem[]> {
     if (c && CLASSES[c]) q = q.or(`classes.cs.{${c}},classes.cs.{ALL},classes.eq.{}`)
     return q.order('id').range(from, to)
   })
-  return rows.map((r) => ({
-    ...r,
-    stats: Object.fromEntries(Object.entries(r.stats ?? {}).map(([k, v]) => [normalizeStatKey(k), Number(v)])),
-  }))
+  return rows.map(withStatKeys)
+}
+
+const withStatKeys = (r: WikiIndexItem): WikiIndexItem => ({
+  ...r,
+  stats: Object.fromEntries(Object.entries(r.stats ?? {}).map(([k, v]) => [normalizeStatKey(k), Number(v)])),
+})
+
+/** Items i indexet med exakt de namnen, för ikon, länk och stats där vi bara sparat namnet. */
+export async function indexByName(names: string[]): Promise<Map<string, WikiIndexItem>> {
+  const found = new Map<string, WikiIndexItem>()
+  // Citattecken går inte att skicka i ett in-filter, och inget item har dem i namnet
+  const wanted = [...new Set(names)].filter((n) => n && !n.includes('"'))
+  for (let i = 0; i < wanted.length; i += 80) {
+    const { data, error } = await supabase.from('wiki_items').select(COLUMNS).in('name', wanted.slice(i, i + 80)).order('id')
+    if (error) throw new Error(error.message)
+    for (const r of data as WikiIndexItem[]) if (!found.has(r.name)) found.set(r.name, withStatKeys(r))
+  }
+  return found
 }
 
 /** Kan rasen bära itemet? Okänd ras eller ingen raslista räknas som ja. */

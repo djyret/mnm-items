@@ -2850,6 +2850,11 @@ input:not([type='checkbox']):not([type='radio']):focus, textarea:focus, select:f
 .boss-edit__flags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; }
 .boss-edit__flags .check { margin-bottom: 0; }
 
+.boss-form .form + .field { margin-top: 0.9rem; }
+.boss-loot { list-style: none; margin: 0.2rem 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; }
+.boss-loot li, .boss-loot a { display: inline-flex; align-items: center; gap: 0.45rem; }
+.boss-loot a, .boss-loot li { color: #f0e4c8; font-weight: 600; }
+
 .boss-log { list-style: none; margin: 0; padding: 0; }
 .boss-log li { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid rgba(169, 129, 74, 0.28); }
 .boss-log li:first-child { border-top: 0; }

@@ -1,11 +1,11 @@
 // Formulären på bossidan: registrera en summon (eller kombinera delarna), redigera en boss och
 // guildmedlemmarna som inte har konto.
 import { useCallback, useEffect, useState } from 'react'
-import { BOSS_RULES, checkUse, combine, deleteAlly, deleteBoss, loadAllies, relogNames, saveAlly, saveBoss, suggestUse, summon, type Ally, type Bearer, type Boss, type BossDraft, type BossPart, type ChapterRef, type PartDraft, type Qty, type UsedPart } from '../lib/bossar'
+import { BOSS_RULES, checkUse, combine, deleteAlly, deleteBoss, joinLoot, loadAllies, relogNames, saveAlly, saveBoss, suggestUse, summon, type Ally, type Bearer, type Boss, type BossDraft, type BossPart, type ChapterRef, type PartDraft, type Qty, type UsedPart } from '../lib/bossar'
 import { CLASSES } from '../lib/constants'
 import { useI18n } from '../lib/i18n'
 import { formatDay } from '../lib/kronikan'
-import { fetchWikiItem, type WikiHit } from '../lib/wiki'
+import { fetchWikiItem, findExact, type WikiHit } from '../lib/wiki'
 import { Icon } from './Icon'
 import { ItemIcon } from './ItemTooltip'
 import { WikiSearch } from './Wiki'
@@ -30,7 +30,9 @@ export function SummonForm({ mode, boss, parts, roster, qty, chapters, onDone, o
   const [who, setWho] = useState<string[]>(() => names(use.map((u) => u.id)))
   const [others, setOthers] = useState('')
   const [date, setDate] = useState(today)
-  const [loot, setLoot] = useState('')
+  const [loot, setLoot] = useState<{ name: string; icon: string | null }[]>([])
+  // Det som står i sökrutan men inte lagts till; följer med när man sparar
+  const [lootText, setLootText] = useState('')
   const [chapter, setChapter] = useState<string | null>(() => chapters.find((c) => c.played_on === today())?.id ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,15 +49,35 @@ export function SummonForm({ mode, boss, parts, roster, qty, chapters, onDone, o
     if (n > 0 && !who.includes(b.name)) setWho([...who, b.name])
   }
 
+  async function addLoot(hit: WikiHit) {
+    // En inklistrad wikilänk har bara id:t, så namn och ikon hämtas
+    if (hit.name !== hit.id) {
+      setLoot((l) => [...l, { name: hit.name, icon: hit.icon }])
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const { item, wiki } = await fetchWikiItem(hit.id)
+      setLoot((l) => [...l, { name: item.name, icon: wiki.icon }])
+    } catch (e) {
+      setError((e as Error).message)
+    }
+    setBusy(false)
+  }
+
   async function submit() {
     setBusy(true)
     setError(null)
+    // Det skrivna får wikins stavning om namnet finns där; utan svar sparas det som det står
+    const typed = mode === 'summon' && lootText.trim() ? (await findExact(lootText).catch(() => null))?.name ?? lootText.trim() : ''
+    const dropped = joinLoot([...loot.map((l) => l.name), typed].filter(Boolean))
     // Den färdiga delen hamnar hos den vars låsta delar gick åt (annars den första)
     const locked = use.find((u) => parts.some((p) => p.id === u.part && !p.tradeable)) ?? use[0]
     const extra = others.split(',').map((s) => s.trim()).filter(Boolean)
     const err = mode === 'combine'
       ? await combine(boss, use, locked)
-      : await summon(boss, use, { date, participants: [...new Set([...who, ...extra])], loot, chapter })
+      : await summon(boss, use, { date, participants: [...new Set([...who, ...extra])], loot: dropped, chapter })
     if (err) {
       setError(err)
       setBusy(false)
@@ -116,7 +138,6 @@ export function SummonForm({ mode, boss, parts, roster, qty, chapters, onDone, o
                 setChapter(chapters.find((c) => c.played_on === e.target.value)?.id ?? null)
               }} />
             </label>
-            <label className="field"><span>{t('bossar.form.loot')}</span><input maxLength={1000} value={loot} onChange={(e) => setLoot(e.target.value)} /></label>
             {chapters.length > 0 && (
               <label className="field"><span>{t('bossar.form.chapter')}</span>
                 <select value={chapter ?? ''} onChange={(e) => setChapter(e.target.value || null)}>
@@ -125,6 +146,22 @@ export function SummonForm({ mode, boss, parts, roster, qty, chapters, onDone, o
                 </select>
               </label>
             )}
+          </div>
+          <div className="field" role="group" aria-label={t('bossar.form.loot')}>
+            <span>{t('bossar.form.loot')}</span>
+            {loot.length > 0 && (
+              <ul className="boss-loot">
+                {loot.map((l, i) => (
+                  <li key={i}>
+                    <ItemIcon src={l.icon} size="sm" />
+                    {l.name}
+                    <button type="button" className="icon-btn" aria-label={t('bossar.form.lootRemove', { name: l.name })}
+                      onClick={() => setLoot(loot.filter((_, j) => j !== i))}><Icon name="stang" size={14} /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <WikiSearch onPick={addLoot} busy={busy} many={{ onText: setLootText }} />
           </div>
         </>
       )}

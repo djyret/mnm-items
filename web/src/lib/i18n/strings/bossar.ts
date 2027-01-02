@@ -59,6 +59,7 @@ export const sv = {
   'bossar.form.others': 'Andra som var med',
   'bossar.form.othersHint': 'Namn med komma emellan',
   'bossar.form.loot': 'Vad droppade?',
+  'bossar.form.lootRemove': 'Ta bort {name}',
   'bossar.form.chapter': 'Kapitel i Krönikan',
   'bossar.form.noChapter': 'Inget kapitel',
   'bossar.form.save': 'Dra av delarna och spara',
@@ -71,7 +72,7 @@ export const sv = {
 
   'bossar.log': 'Tidigare summons',
   'bossar.log.empty': 'Inga summons registrerade än.',
-  'bossar.log.loot': 'Droppade: {loot}',
+  'bossar.log.loot': 'Droppade:',
   'bossar.log.used': 'Delar från: {names}',
   'bossar.log.undo': 'Ångra',
   'bossar.log.undoConfirm': 'Ångra summonen av {name}? Delarna läggs tillbaka.',
@@ -155,6 +156,7 @@ export const en: { [K in keyof typeof sv]: string } = {
   'bossar.form.others': 'Others who were there',
   'bossar.form.othersHint': 'Names separated by commas',
   'bossar.form.loot': 'What dropped?',
+  'bossar.form.lootRemove': 'Remove {name}',
   'bossar.form.chapter': 'Chronicle chapter',
   'bossar.form.noChapter': 'No chapter',
   'bossar.form.save': 'Use the parts and save',
@@ -167,7 +169,7 @@ export const en: { [K in keyof typeof sv]: string } = {
 
   'bossar.log': 'Earlier summons',
   'bossar.log.empty': 'No summons logged yet.',
-  'bossar.log.loot': 'Dropped: {loot}',
+  'bossar.log.loot': 'Dropped:',
   'bossar.log.used': 'Parts from: {names}',
   'bossar.log.undo': 'Undo',
   'bossar.log.undoConfirm': 'Undo the summon of {name}? The parts are put back.',
