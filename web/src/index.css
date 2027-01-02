@@ -2017,6 +2017,26 @@ blockquote.kr-note { font-family: var(--font-title); font-weight: 700; }
 .doll__upload { position: absolute; left: 50%; bottom: 0.6rem; transform: translateX(-50%); white-space: nowrap; }
 .doll__portrait .alert { position: absolute; inset: auto 0.5rem 3rem; }
 
+/* Figuren i 3D i porträttets plats. Scenen är mörk, så knapparna är tysta och platta */
+.figur { position: absolute; inset: 0; background: #15101f; }
+.figur[hidden] { display: none; }
+.doll__portrait--figur { min-height: 470px; }
+.figur__stage { position: absolute; inset: 0; }
+.figur__stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.figur__stage canvas:active { cursor: grabbing; }
+.figur__status { position: absolute; inset: 40% 1rem auto; margin: 0; display: grid; justify-items: center; gap: 0.6rem; text-align: center; color: var(--text); }
+.figur__status p { margin: 0; }
+.figur__panel { position: absolute; inset: auto 0 0; display: grid; gap: 5px; padding: 1.5rem 0.4rem 0.5rem; background: linear-gradient(transparent, rgba(13, 9, 6, 0.85) 45%); pointer-events: none; }
+.figur__panel p { margin: 0 0.3rem; font-size: 0.82rem; line-height: 1.25; text-align: center; color: #d9cdb6; }
+.figur__panel > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; pointer-events: auto; }
+.figur__choose { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; gap: 4px; }
+.figur__btn { min-height: 2.05rem; padding: 0.15rem 0.6rem; background: linear-gradient(#3a2415, #24150b); border: 1px solid #6b4f2e; border-radius: 3px; color: #ebe3d3; font: 600 0.9rem var(--font-body); cursor: pointer; }
+.figur__btn:hover:not(:disabled) { border-color: var(--bronze-light); color: #fff; }
+.figur__btn:focus-visible { outline: 2px solid var(--bronze-light); outline-offset: 2px; }
+.figur__btn:disabled { opacity: 0.5; cursor: default; }
+.figur__btn[aria-pressed='true'] { background: linear-gradient(#a9814a, #5c4224); border-color: var(--bronze-light); color: #fff6df; }
+@media (pointer: coarse) { .figur__btn { min-height: 2.75rem; } }
+
 .bonus { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.3rem 0.9rem; margin: 0; }
 .bonus div { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid var(--iron-dark); }
 .bonus dt { color: var(--text-dim); }
@@ -2030,6 +2050,7 @@ blockquote.kr-note { font-family: var(--font-title); font-weight: 700; }
 @media (max-width: 600px) {
   .doll { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "portrait" "top" "left" "right" "bottom"; }
   .doll__portrait { min-height: 260px; }
+  .doll__portrait--figur { min-height: 470px; }
   .doll__col, .doll__row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 }
 

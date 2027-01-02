@@ -9,6 +9,7 @@ import { fetchWikiItem } from '../lib/wiki'
 import { StatusBadge } from '../components/Badges'
 import { ClassIcon } from '../components/ClassIcon'
 import { DollGrid, DollSlot } from '../components/Doll'
+import { Figur3D } from '../components/Figur3D'
 import { EnchantDialog } from '../components/EnchantPicker'
 import { Icon } from '../components/Icon'
 import { ItemEditDialog } from '../components/ItemEditDialog'
@@ -23,6 +24,7 @@ import { useAuth } from '../lib/auth'
 import { CLASSES } from '../lib/constants'
 import { BonusPanel } from '../components/GearStats'
 import { enchantSlots, hasEnchant } from '../lib/enchants'
+import { figurFor, saveWants3D, wants3D } from '../lib/figur'
 import { useI18n } from '../lib/i18n'
 import { canUse, compressImage, deleteImages, itemIconUrl, saveItemEdit, saveItemEnchant, uploadImage } from '../lib/items'
 import { useStore } from '../lib/store'
@@ -229,7 +231,7 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
       {setError && <div className="alert">{setError}</div>}
 
       <div className="armory">
-        <DollGrid className={activeSet ? 'doll--set' : ''} slot={slotButton} portrait={<Portrait char={char} />} />
+        <DollGrid className={activeSet ? 'doll--set' : ''} slot={slotButton} portrait={<Portrait char={char} worn={shown} />} />
 
         <div className="armory__side">
           {/* Stats först: rutan står still när slotpanelen under växer och krymper */}
@@ -293,7 +295,8 @@ function ArmoryFor({ char, items }: { char: Character; items: Item[] }) {
 
 // ---------- Porträtt ----------
 
-function Portrait({ char }: { char: Character }) {
+/** worn = det som visas i dockan (Nu eller ett önskeset); 3D-figuren klär sig efter det */
+function Portrait({ char, worn }: { char: Character; worn: Map<string, Item> }) {
   const { canEdit } = useAuth()
   const { reload } = useStore()
   const { t } = useI18n()
@@ -301,6 +304,16 @@ function Portrait({ char }: { char: Character }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const src = imageUrl(char.portrait_path)
+  const figur = figurFor(char)
+  const [in3D, setIn3D] = useState(() => !!figur && wants3D())
+  // Figuren får ligga kvar (vilande) när man går tillbaka till porträttet, den tar tid att måla
+  const [opened, setOpened] = useState(in3D)
+
+  function choose(on: boolean) {
+    setIn3D(on)
+    if (on) setOpened(true)
+    saveWants3D(on)
+  }
 
   async function upload(file: File) {
     if (!file.type.startsWith('image/')) return
@@ -322,11 +335,19 @@ function Portrait({ char }: { char: Character }) {
   }
 
   return (
-    <figure className="doll__portrait">
+    <figure className={`doll__portrait${figur ? ' doll__portrait--figur' : ''}`}>
+      {figur && opened && <Figur3D name={char.name} looks={figur} worn={worn} hidden={!in3D} />}
+      {/* Porträttet håller rutans höjd även bakom figuren, så att dockan inte hoppar */}
       {src
-        ? <img src={src} alt={t('armory.portraitOf', { name: char.name })} />
-        : <div className="doll__noportrait"><ClassIcon code={char.class} size={96} /><span>{t('armory.noPortrait')}</span></div>}
-      {canEdit && (
+        ? <img src={src} alt={in3D ? '' : t('armory.portraitOf', { name: char.name })} />
+        : !in3D && <div className="doll__noportrait"><ClassIcon code={char.class} size={96} /><span>{t('armory.noPortrait')}</span></div>}
+      {figur && (
+        <div className="figur__choose" role="group" aria-label={t('armory.figur.choose')}>
+          <button type="button" className="figur__btn" aria-pressed={!in3D} onClick={() => choose(false)}>{t('armory.figur.portrait')}</button>
+          <button type="button" className="figur__btn" aria-pressed={in3D} onClick={() => choose(true)}>{t('armory.figur.3d')}</button>
+        </div>
+      )}
+      {canEdit && !in3D && (
         <>
           <button type="button" className="btn btn--small doll__upload" disabled={busy} onClick={() => input.current?.click()}>
             {busy ? t('armory.uploading') : src ? t('armory.changePortrait') : t('armory.addPortrait')}
